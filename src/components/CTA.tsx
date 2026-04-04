@@ -6,24 +6,28 @@ const CTA = () => {
   const { ref, isVisible } = useScrollAnimation();
 
   return (
-    <section className="relative py-24">
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/5 to-transparent" />
+    <section className="relative py-32">
+      {/* Gradient glow background */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="h-[300px] w-[500px] rounded-full bg-primary/[0.04] blur-[120px]" />
+      </div>
+
       <div
         ref={ref}
-        className={`relative mx-auto max-w-4xl px-6 text-center transition-all duration-700 ${
+        className={`relative mx-auto max-w-3xl px-6 text-center transition-all duration-700 ${
           isVisible ? "scale-100 opacity-100" : "scale-95 opacity-0"
         }`}
       >
-        <h2 className="mb-6 text-3xl font-bold text-foreground sm:text-4xl lg:text-5xl xl:text-6xl">
-          Ready to Build Your{" "}
-          <span className="text-primary neon-text-glow">Next Project?</span>
+        <h2 className="mb-6 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          Ready to build your{" "}
+          <span className="text-primary neon-text-glow">next project?</span>
         </h2>
-        <p className="mx-auto mb-10 max-w-2xl text-lg text-muted-foreground">
+        <p className="mx-auto mb-10 max-w-lg text-sm leading-relaxed text-muted-foreground">
           Let's turn your idea into a powerful digital product. Get in touch and
-          let's start building something amazing together.
+          let's start building something amazing.
         </p>
-        <Button size="lg" className="rounded-full px-10 py-6 text-lg font-semibold neon-glow-strong">
-          Let's Talk <ArrowRight className="ml-2 h-5 w-5" />
+        <Button size="lg" className="rounded-full px-10 text-sm font-semibold neon-glow-strong transition-all hover:scale-105">
+          Let's Talk <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>
     </section>

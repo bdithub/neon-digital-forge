@@ -21,47 +21,47 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="relative py-24">
-      <div ref={ref} className="mx-auto max-w-7xl px-6">
+    <section id="contact" className="relative py-32">
+      <div ref={ref} className="mx-auto max-w-5xl px-6">
         <div className="mb-16 text-center">
-          <span className="mb-4 inline-block text-sm font-medium uppercase tracking-wider text-primary">
+          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">
             Contact
-          </span>
-          <h2 className="text-3xl font-bold text-foreground sm:text-4xl lg:text-5xl">
-            Get In Touch
+          </p>
+          <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Get in touch
           </h2>
         </div>
 
         <div
-          className={`mx-auto max-w-xl transition-all duration-700 ${
-            isVisible ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
+          className={`mx-auto max-w-md transition-all duration-700 ${
+            isVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
           }`}
         >
-          <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-border bg-card p-8">
+          <form onSubmit={handleSubmit} className="space-y-4 glass-strong rounded-2xl p-8">
             <Input
-              placeholder="Your Name"
+              placeholder="Name"
               value={formData.name}
               onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
-              className="rounded-xl border-border bg-secondary"
+              className="rounded-xl border-border/50 bg-secondary/30 text-sm placeholder:text-muted-foreground/50"
               maxLength={100}
             />
             <Input
               type="email"
-              placeholder="Your Email"
+              placeholder="Email"
               value={formData.email}
               onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
-              className="rounded-xl border-border bg-secondary"
+              className="rounded-xl border-border/50 bg-secondary/30 text-sm placeholder:text-muted-foreground/50"
               maxLength={255}
             />
             <Textarea
-              placeholder="Your Message"
+              placeholder="Message"
               value={formData.message}
               onChange={(e) => setFormData((p) => ({ ...p, message: e.target.value }))}
-              className="min-h-[140px] rounded-xl border-border bg-secondary"
+              className="min-h-[120px] rounded-xl border-border/50 bg-secondary/30 text-sm placeholder:text-muted-foreground/50"
               maxLength={1000}
             />
-            <Button type="submit" className="w-full rounded-xl py-6 text-base font-semibold neon-glow">
-              Send Message <Send className="ml-2 h-4 w-4" />
+            <Button type="submit" className="w-full rounded-xl text-sm font-medium neon-glow">
+              Send Message <Send className="ml-2 h-3.5 w-3.5" />
             </Button>
           </form>
         </div>
@@ -72,10 +72,10 @@ const Contact = () => {
         href="https://wa.me/8801XXXXXXXXX"
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-lg transition-transform hover:scale-110"
+        className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/90 text-primary-foreground shadow-lg transition-transform hover:scale-110"
         aria-label="Chat on WhatsApp"
       >
-        <MessageCircle className="h-6 w-6" />
+        <MessageCircle className="h-5 w-5" />
       </a>
     </section>
   );
