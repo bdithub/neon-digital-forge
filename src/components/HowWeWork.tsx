@@ -24,8 +24,15 @@ const HowWeWork = () => {
         </div>
 
         <div className="relative">
-          {/* Horizontal connecting line */}
-          <div className="absolute left-[12.5%] right-[12.5%] top-[40px] hidden h-px bg-border/60 lg:block" />
+          {/* Animated connecting line */}
+          <div className="absolute left-[12.5%] right-[12.5%] top-[36px] hidden h-px lg:block">
+            <div
+              className={`h-full bg-gradient-to-r from-primary/0 via-primary/60 to-primary/0 transition-all duration-1500 ease-out ${
+                isVisible ? "w-full opacity-100" : "w-0 opacity-0"
+              }`}
+              style={{ transitionDelay: "300ms" }}
+            />
+          </div>
 
           <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((step, i) => (
