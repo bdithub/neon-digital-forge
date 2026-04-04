@@ -9,7 +9,7 @@ const services = [
   },
   {
     icon: Code2,
-    title: "Laravel Applications",
+    title: "Laravel Web Applications",
     description: "Robust web apps — from SaaS platforms to enterprise-grade solutions.",
   },
   {
@@ -35,7 +35,7 @@ const Services = () => {
             Services
           </p>
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            What we build for growing brands
+            What we do
           </h2>
         </div>
 

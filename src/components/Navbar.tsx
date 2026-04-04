@@ -14,65 +14,59 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
-      <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6">
-        <nav className="glass-strong rounded-full border border-border/60 px-5 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <a href="#" className="text-lg font-bold tracking-tight text-foreground">
-              Websiy <span className="text-primary">Agency</span>
-            </a>
+    <nav className="fixed left-0 right-0 top-0 z-50 border-b border-border/40 bg-background/60 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <a href="#" className="text-lg font-bold tracking-tight text-foreground">
+          Websiy<span className="text-primary">.</span>
+        </a>
 
-            <div className="hidden items-center gap-8 md:flex">
-              {navLinks.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className="text-[13px] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {link.label}
-                </a>
-              ))}
-              <a href="#contact">
-                <Button size="sm" className="rounded-full px-5 text-xs font-semibold neon-glow">
-                  Get Started
-                </Button>
-              </a>
-            </div>
-
-            <button
-              type="button"
-              className="text-foreground md:hidden"
-              onClick={() => setIsOpen((prev) => !prev)}
-              aria-label="Toggle navigation"
+        <div className="hidden items-center gap-8 md:flex">
+          {navLinks.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="text-[13px] text-muted-foreground transition-colors hover:text-foreground"
             >
-              {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
+              {link.label}
+            </a>
+          ))}
+          <a href="#contact">
+            <Button size="sm" className="rounded-full px-5 text-xs font-medium">
+              Get Started
+            </Button>
+          </a>
+        </div>
 
-          {isOpen && (
-            <div className="mt-4 rounded-3xl border border-border/50 bg-background/95 px-6 py-6 md:hidden">
-              <div className="flex flex-col gap-4">
-                {navLinks.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {link.label}
-                  </a>
-                ))}
-                <a href="#contact" onClick={() => setIsOpen(false)}>
-                  <Button className="mt-2 w-full rounded-full text-sm font-medium neon-glow">
-                    Get Started
-                  </Button>
-                </a>
-              </div>
-            </div>
-          )}
-        </nav>
+        <button
+          type="button"
+          className="text-foreground md:hidden"
+          onClick={() => setIsOpen(!isOpen)}
+          aria-label="Toggle navigation"
+        >
+          {isOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
       </div>
-    </header>
+
+      {isOpen && (
+        <div className="border-t border-border/40 bg-background/95 backdrop-blur-xl md:hidden">
+          <div className="flex flex-col gap-4 px-6 py-6">
+            {navLinks.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                onClick={() => setIsOpen(false)}
+              >
+                {link.label}
+              </a>
+            ))}
+            <a href="#contact" onClick={() => setIsOpen(false)}>
+              <Button className="mt-2 w-full rounded-full text-sm">Get Started</Button>
+            </a>
+          </div>
+        </div>
+      )}
+    </nav>
   );
 };
 

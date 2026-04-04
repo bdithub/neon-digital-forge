@@ -1,14 +1,13 @@
 import { ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 
 const projects = [
-  { title: "E-Commerce Platform", category: "WordPress / WooCommerce" },
-  { title: "SaaS Dashboard", category: "Laravel / React" },
-  { title: "Booking System", category: "Laravel / API" },
-  { title: "Corporate Website", category: "WordPress / Custom" },
-  { title: "Payment Portal", category: "Laravel / Stripe" },
-  { title: "Automation Suite", category: "n8n / REST API" },
+  { title: "E-Commerce Platform", category: "WordPress / WooCommerce", gradient: "from-primary/20 via-primary/5 to-transparent" },
+  { title: "SaaS Dashboard", category: "Laravel / React", gradient: "from-primary/10 via-secondary to-transparent" },
+  { title: "Booking System", category: "Laravel / API", gradient: "from-primary/15 via-secondary/80 to-transparent" },
+  { title: "Corporate Website", category: "WordPress / Custom", gradient: "from-primary/20 via-muted/40 to-transparent" },
+  { title: "Payment Portal", category: "Laravel / Stripe", gradient: "from-primary/15 via-card to-transparent" },
+  { title: "Automation Suite", category: "n8n / REST API", gradient: "from-primary/20 via-secondary/70 to-transparent" },
 ];
 
 const Portfolio = () => {
@@ -22,7 +21,7 @@ const Portfolio = () => {
             Portfolio
           </p>
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Selected projects
+            Selected work
           </h2>
         </div>
 
@@ -35,20 +34,18 @@ const Portfolio = () => {
               }`}
               style={{ transitionDelay: `${i * 80}ms` }}
             >
-              <div className="flex h-52 items-center justify-center bg-gradient-to-br from-primary/15 via-secondary/60 to-card px-6">
-                <div className="rounded-xl border border-border/50 bg-background/40 px-5 py-3 text-xs font-medium text-foreground/75 backdrop-blur-sm">
+              <div className={`flex h-48 items-center justify-center bg-gradient-to-br ${project.gradient}`}>
+                <div className="glass rounded-lg px-5 py-3 text-xs font-medium text-foreground/70">
                   {project.category}
                 </div>
               </div>
-
-              <div className="absolute inset-0 flex items-center justify-center bg-background/75 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
-                <Button className="rounded-full px-6 text-sm font-semibold neon-glow">
-                  View Project <ExternalLink className="ml-2 h-4 w-4" />
-                </Button>
+              <div className="absolute inset-0 flex items-center justify-center bg-background/70 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+                <button className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground transition-transform hover:scale-105">
+                  View Project <ExternalLink className="h-3.5 w-3.5" />
+                </button>
               </div>
-
               <div className="p-5">
-                <h3 className="text-base font-semibold text-foreground">{project.title}</h3>
+                <h3 className="text-sm font-semibold text-foreground">{project.title}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">{project.category}</p>
               </div>
             </div>

@@ -2,10 +2,10 @@ import { Lightbulb, Palette, Code, Rocket } from "lucide-react";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 
 const steps = [
-  { icon: Lightbulb, title: "Idea", description: "We define the vision, goals, and product roadmap together." },
-  { icon: Palette, title: "Design", description: "We craft premium UI/UX that fits your brand and audience." },
-  { icon: Code, title: "Development", description: "We build with scalable architecture, clean code, and speed in mind." },
-  { icon: Rocket, title: "Launch", description: "We deploy, optimize, and support your product after go-live." },
+  { icon: Lightbulb, title: "Idea", description: "We define the vision, goals, and roadmap for your product." },
+  { icon: Palette, title: "Design", description: "We craft a clean interface and user experience around your brand." },
+  { icon: Code, title: "Development", description: "We build with modern architecture, speed, and scalability in mind." },
+  { icon: Rocket, title: "Launch", description: "We deploy, optimize, and help you launch with confidence." },
 ];
 
 const HowWeWork = () => {
@@ -19,12 +19,12 @@ const HowWeWork = () => {
             How We Work
           </p>
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            From idea to launch
+            Idea to launch
           </h2>
         </div>
 
         <div className="relative">
-          <div className="absolute left-[12.5%] right-[12.5%] top-10 hidden h-px bg-border/70 lg:block" />
+          <div className="absolute left-[12.5%] right-[12.5%] top-10 hidden h-px bg-border/60 lg:block" />
           <div className="grid gap-6 lg:grid-cols-4">
             {steps.map((step, i) => (
               <div
@@ -34,7 +34,7 @@ const HowWeWork = () => {
                 }`}
                 style={{ transitionDelay: `${i * 120}ms` }}
               >
-                <div className="relative mb-6 flex justify-center">
+                <div className="mb-6 flex justify-center">
                   <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-primary/30 bg-secondary text-primary neon-glow">
                     <step.icon className="h-5 w-5" />
                   </div>
