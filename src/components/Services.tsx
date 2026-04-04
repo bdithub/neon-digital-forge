@@ -31,10 +31,10 @@ const Services = () => {
     <section id="services" className="relative py-32">
       <div ref={ref} className="mx-auto max-w-6xl px-6">
         <div className="mb-16 text-center">
-          <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-primary">
+          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">
             Services
           </p>
-          <h2 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+          <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem]">
             What we do
           </h2>
         </div>
@@ -43,18 +43,18 @@ const Services = () => {
           {services.map((service, i) => (
             <div
               key={service.title}
-              className={`group rounded-2xl border border-border/50 bg-card p-10 transition-all duration-500 hover:border-primary/30 hover:neon-glow ${
+              className={`group rounded-2xl border border-border/50 bg-card p-9 transition-all duration-500 hover:border-primary/30 hover:neon-glow ${
                 isVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
               }`}
               style={{ transitionDelay: `${i * 100}ms` }}
             >
-              <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-secondary text-primary transition-all group-hover:neon-glow">
-                <service.icon className="h-7 w-7" />
+              <div className="mb-5 flex h-13 w-13 items-center justify-center rounded-xl bg-secondary text-primary transition-all group-hover:neon-glow">
+                <service.icon className="h-6 w-6" />
               </div>
-              <h3 className="mb-2 text-xl font-semibold text-foreground transition-colors group-hover:text-primary">
+              <h3 className="mb-2 text-[1.1rem] font-semibold text-foreground transition-colors group-hover:text-primary">
                 {service.title}
               </h3>
-              <p className="text-base leading-relaxed text-muted-foreground">
+              <p className="text-[0.9rem] leading-relaxed text-muted-foreground">
                 {service.description}
               </p>
             </div>

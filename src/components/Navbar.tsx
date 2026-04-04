@@ -16,7 +16,7 @@ const Navbar = () => {
   return (
     <nav className="fixed left-0 right-0 top-0 z-50 border-b border-border/40 bg-background/60 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <a href="#" className="text-xl font-bold tracking-tight text-foreground">
+        <a href="#" className="text-lg font-bold tracking-tight text-foreground">
           Websiy<span className="text-primary">.</span>
         </a>
 
@@ -25,13 +25,13 @@ const Navbar = () => {
             <a
               key={link.href}
               href={link.href}
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="text-[13px] text-muted-foreground transition-colors hover:text-foreground"
             >
               {link.label}
             </a>
           ))}
           <a href="#contact">
-            <Button size="sm" className="rounded-full px-5 text-sm font-medium">
+            <Button size="sm" className="rounded-full px-5 text-xs font-medium">
               Get Started
             </Button>
           </a>
@@ -43,7 +43,7 @@ const Navbar = () => {
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Toggle navigation"
         >
-          {isOpen ? <X size={22} /> : <Menu size={22} />}
+          {isOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
@@ -54,14 +54,14 @@ const Navbar = () => {
               <a
                 key={link.href}
                 href={link.href}
-                className="text-base text-muted-foreground transition-colors hover:text-foreground"
+                className="text-[0.95rem] text-muted-foreground transition-colors hover:text-foreground"
                 onClick={() => setIsOpen(false)}
               >
                 {link.label}
               </a>
             ))}
             <a href="#contact" onClick={() => setIsOpen(false)}>
-              <Button className="mt-2 w-full rounded-full text-base">Get Started</Button>
+              <Button className="mt-2 w-full rounded-full text-sm">Get Started</Button>
             </a>
           </div>
         </div>
