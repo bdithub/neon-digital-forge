@@ -2,10 +2,10 @@ import { Lightbulb, Palette, Code, Rocket } from "lucide-react";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 
 const steps = [
-  { icon: Lightbulb, title: "Idea", description: "We define the vision, goals, and roadmap for your product." },
-  { icon: Palette, title: "Design", description: "We craft a clean interface and user experience around your brand." },
-  { icon: Code, title: "Development", description: "We build with modern architecture, speed, and scalability in mind." },
-  { icon: Rocket, title: "Launch", description: "We deploy, optimize, and help you launch with confidence." },
+  { icon: Lightbulb, title: "Idea", description: "We discuss your goals and plan the perfect solution." },
+  { icon: Palette, title: "Design", description: "Crafting sleek, user-centric interfaces and wireframes." },
+  { icon: Code, title: "Development", description: "Building robust applications with clean, scalable code." },
+  { icon: Rocket, title: "Launch", description: "Testing, deploying, and launching your product live." },
 ];
 
 const HowWeWork = () => {
@@ -16,34 +16,41 @@ const HowWeWork = () => {
       <div ref={ref} className="mx-auto max-w-6xl px-6">
         <div className="mb-20 text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">
-            How We Work
+            Process
           </p>
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem]">
-            Idea to launch
+            How We Work
           </h2>
         </div>
 
         <div className="relative">
-          <div className="absolute left-[12.5%] right-[12.5%] top-10 hidden h-px bg-border/60 lg:block" />
-          <div className="grid gap-6 lg:grid-cols-4">
+          {/* Horizontal connecting line */}
+          <div className="absolute left-[12.5%] right-[12.5%] top-[40px] hidden h-px bg-border/60 lg:block" />
+
+          <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((step, i) => (
               <div
                 key={step.title}
-                className={`relative rounded-2xl border border-border/50 bg-card p-9 text-center transition-all duration-500 hover:border-primary/30 hover:neon-glow ${
+                className={`flex flex-col items-center text-center transition-all duration-500 ${
                   isVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
                 }`}
                 style={{ transitionDelay: `${i * 120}ms` }}
               >
-                <div className="mb-6 flex justify-center">
-                  <div className="relative z-10 flex h-15 w-15 items-center justify-center rounded-full border border-primary/30 bg-secondary text-primary neon-glow">
-                    <step.icon className="h-5.5 w-5.5" />
-                  </div>
+                {/* Icon circle */}
+                <div className="relative z-10 mb-5 flex h-[72px] w-[72px] items-center justify-center rounded-full border-2 border-primary/50 bg-background">
+                  <step.icon className="h-7 w-7 text-primary" />
                 </div>
-                <span className="mb-3 block text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground/70">
-                  0{i + 1}
+
+                {/* Step label */}
+                <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+                  Step {i + 1}
                 </span>
-                <h3 className="mb-3 text-[1.1rem] font-semibold text-foreground">{step.title}</h3>
-                <p className="text-[0.9rem] leading-relaxed text-muted-foreground">{step.description}</p>
+
+                {/* Title */}
+                <h3 className="mb-3 text-lg font-bold text-foreground">{step.title}</h3>
+
+                {/* Description */}
+                <p className="text-sm leading-relaxed text-muted-foreground">{step.description}</p>
               </div>
             ))}
           </div>
