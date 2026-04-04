@@ -15,10 +15,10 @@ const HowWeWork = () => {
     <section id="process" className="relative py-32">
       <div ref={ref} className="mx-auto max-w-6xl px-6">
         <div className="mb-20 text-center">
-          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">
+          <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-primary">
             How We Work
           </p>
-          <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h2 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
             Idea to launch
           </h2>
         </div>
@@ -29,21 +29,21 @@ const HowWeWork = () => {
             {steps.map((step, i) => (
               <div
                 key={step.title}
-                className={`relative rounded-2xl border border-border/50 bg-card p-8 text-center transition-all duration-500 hover:border-primary/30 hover:neon-glow ${
+                className={`relative rounded-2xl border border-border/50 bg-card p-10 text-center transition-all duration-500 hover:border-primary/30 hover:neon-glow ${
                   isVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
                 }`}
                 style={{ transitionDelay: `${i * 120}ms` }}
               >
                 <div className="mb-6 flex justify-center">
-                  <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-primary/30 bg-secondary text-primary neon-glow">
-                    <step.icon className="h-5 w-5" />
+                  <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-full border border-primary/30 bg-secondary text-primary neon-glow">
+                    <step.icon className="h-6 w-6" />
                   </div>
                 </div>
-                <span className="mb-3 block text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground/70">
+                <span className="mb-3 block text-xs font-medium uppercase tracking-[0.25em] text-muted-foreground/70">
                   0{i + 1}
                 </span>
-                <h3 className="mb-3 text-lg font-semibold text-foreground">{step.title}</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">{step.description}</p>
+                <h3 className="mb-3 text-xl font-semibold text-foreground">{step.title}</h3>
+                <p className="text-base leading-relaxed text-muted-foreground">{step.description}</p>
               </div>
             ))}
           </div>

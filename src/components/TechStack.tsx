@@ -15,10 +15,10 @@ const TechStack = () => {
     <section className="relative py-32">
       <div ref={ref} className="mx-auto max-w-5xl px-6">
         <div className="mb-16 text-center">
-          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">
+          <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-primary">
             Tech Stack
           </p>
-          <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h2 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
             Tools we build with
           </h2>
         </div>
@@ -27,15 +27,15 @@ const TechStack = () => {
           {techs.map((tech, i) => (
             <div
               key={tech.name}
-              className={`group flex items-center gap-3 rounded-full border border-border/50 bg-secondary/30 px-5 py-3 transition-all duration-500 hover:border-primary/20 hover:neon-glow ${
+              className={`group flex items-center gap-3 rounded-full border border-border/50 bg-secondary/30 px-6 py-4 transition-all duration-500 hover:border-primary/20 hover:neon-glow ${
                 isVisible ? "scale-100 opacity-100" : "scale-90 opacity-0"
               }`}
               style={{ transitionDelay: `${i * 60}ms` }}
             >
-              <span className="text-lg transition-transform duration-300 group-hover:scale-110">
+              <span className="text-xl transition-transform duration-300 group-hover:scale-110">
                 {tech.icon}
               </span>
-              <span className="text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground">
+              <span className="text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">
                 {tech.name}
               </span>
             </div>
