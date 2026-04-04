@@ -19,7 +19,7 @@ const HowWeWork = () => {
             Process
           </p>
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem]">
-            How We Work
+            Idea to Launch
           </h2>
         </div>
 
