@@ -1,74 +1,81 @@
 
-# Websiy Agency — Premium Digital Agency Website
 
-## Overview
-A modern, dark-themed digital agency website with neon lime (#d5f244) accents, smooth animations, and a premium SaaS-style aesthetic.
+# Plan: সব এলিমেন্ট বড় করা (Scale Up All Elements)
 
-## Design System
-- **Background**: #000000 (black), cards #111111
-- **Accent**: #d5f244 (neon lime green)
-- **Typography**: Inter font, bold large headings
-- **Cards**: Dark with subtle neon borders, glow on hover
-- **Buttons**: Neon lime background with black text
-- **Border radius**: 12-16px
-- **Animations**: Fade-in on scroll, glow hover effects, smooth transitions
+সব সেকশনে text, icons, cards, spacing ছোট আছে — সবকিছু আরো বড় ও prominent করতে হবে।
 
-## Pages & Sections
+## Changes Across All Components
 
-### 1. Sticky Navigation
-- Logo "Websiy" on left
-- Nav links: Services, How We Work, Portfolio, About, Contact
-- "Get Started" CTA button (neon)
-- Mobile hamburger menu
+### Hero Section
+- Badge text: `text-xs` → `text-sm`
+- Headline: `text-5xl/6xl/7xl` → `text-6xl/7xl/8xl`
+- Subtext: `text-lg` → `text-xl`
+- Buttons: `text-sm` → `text-base`, `px-8` → `px-10`
+- Code mockup: `text-xs` → `text-sm`, `p-6` → `p-8`, `max-w-md` → `max-w-lg`
+- Floating cards: larger text and padding
 
-### 2. Hero Section
-- Large bold headline: "We Build Powerful Websites & Software"
-- Subheadline about WordPress & Laravel expertise
-- Two buttons: "Get Started" (neon) + "Book a Call" (outline)
-- Right side: animated code/dashboard mockup visual with glowing elements
-- Subtle animated grid background
+### Services Section
+- Section label: `text-xs` → `text-sm`
+- Heading: `text-3xl/4xl` → `text-4xl/5xl`
+- Cards: `p-8` → `p-10`, icon `h-12 w-12` → `h-14 w-14`, icon inner `h-6 w-6` → `h-7 w-7`
+- Card title: `text-lg` → `text-xl`
+- Card description: `text-sm` → `text-base`
 
-### 3. Services Section (4 cards)
-- WordPress Development
-- Laravel Web Applications
-- Automation & API Integration
-- Payment Gateway Integration
-- Each card: icon, title, description, neon border glow on hover
+### How We Work Section
+- Same heading scale up as Services
+- Step cards: `p-8` → `p-10`, icon circle `h-14 w-14` → `h-16 w-16`, icon `h-5 w-5` → `h-6 w-6`
+- Step number: `text-[11px]` → `text-xs`
+- Step title: `text-lg` → `text-xl`
+- Step description: `text-sm` → `text-base`
 
-### 4. How We Work (4-step timeline)
-- Idea → Design → Development → Launch
-- Horizontal step UI with connecting lines
-- Numbered steps with icons and descriptions
+### Tech Stack Section
+- Same heading scale up
+- Tech pills: `px-5 py-3` → `px-6 py-4`, emoji `text-lg` → `text-xl`, label `text-xs` → `text-sm`
 
-### 5. Tech Stack
-- WordPress, Laravel, MySQL, API, n8n logos/icons
-- Hover scale + glow animation
+### Portfolio Section
+- Same heading scale up
+- Card preview area: `h-48` → `h-56`
+- Card bottom: `p-5` → `p-6`, title `text-sm` → `text-base`, category `text-xs` → `text-sm`
+- Hover button: `text-xs` → `text-sm`, `px-5 py-2.5` → `px-6 py-3`
 
-### 6. Portfolio Section
-- Grid of 4-6 project preview cards
-- Hover overlay with "View Project" button
-- Mix of website and dashboard examples
+### About Section
+- Section label & heading: same scale up
+- Body text: `text-sm` → `text-base`
+- Stat values: `text-2xl` → `text-3xl`
+- Stat labels: `text-[11px]` → `text-sm`
+- Stat cards: `p-6` → `p-8`
 
-### 7. About Section
-- Brief intro about Websiy Agency (Bangladesh-based)
-- Focus on scalability, automation, modern solutions
-- Stats or highlights
+### CTA Section
+- Heading: `text-3xl/4xl/5xl` → `text-4xl/5xl/6xl`
+- Subtext: `text-sm` → `text-base`
+- Button: `text-sm` → `text-base`, `px-10` → `px-12`
 
-### 8. CTA Section
-- "Ready to Build Your Next Project?"
-- Large neon glowing button
+### Contact Section
+- Same heading scale up
+- Form: `max-w-md` → `max-w-lg`, `p-8` → `p-10`
+- Inputs/textarea: `text-sm` → `text-base`
+- Submit button: `text-sm` → `text-base`
+- WhatsApp button: `h-12 w-12` → `h-14 w-14`, icon `h-5 w-5` → `h-6 w-6`
 
-### 9. Contact Section
-- Form: name, email, message fields
-- Submit button (neon)
-- WhatsApp/live chat floating button
+### Footer
+- Logo: `text-sm` → `text-base`
+- Links: `text-xs` → `text-sm`
+- Copyright: `text-[11px]` → `text-xs`
+- Padding: `py-10` → `py-12`
 
-### 10. Footer
-- Logo, quick links, social links
-- Copyright notice
+### Navbar
+- Logo: `text-lg` → `text-xl`
+- Links: `text-[13px]` → `text-sm`
 
-## Technical Approach
-- Single-page React app with smooth scroll navigation
-- Intersection Observer for scroll-triggered animations
-- Fully responsive with mobile-first approach
-- All sections as separate components for clean organization
+## Files Modified
+- `src/components/Hero.tsx`
+- `src/components/Services.tsx`
+- `src/components/HowWeWork.tsx`
+- `src/components/TechStack.tsx`
+- `src/components/Portfolio.tsx`
+- `src/components/About.tsx`
+- `src/components/CTA.tsx`
+- `src/components/Contact.tsx`
+- `src/components/Footer.tsx`
+- `src/components/Navbar.tsx`
+
