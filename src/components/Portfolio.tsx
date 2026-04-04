@@ -1,13 +1,14 @@
 import { ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 
 const projects = [
-  { title: "E-Commerce Platform", category: "WordPress / WooCommerce", gradient: "from-primary/20 via-blue-500/10 to-transparent" },
-  { title: "SaaS Dashboard", category: "Laravel / React", gradient: "from-purple-500/20 via-primary/10 to-transparent" },
-  { title: "Booking System", category: "Laravel / API", gradient: "from-primary/20 via-emerald-500/10 to-transparent" },
-  { title: "Corporate Website", category: "WordPress / Custom", gradient: "from-orange-500/20 via-primary/10 to-transparent" },
-  { title: "Payment Portal", category: "Laravel / Stripe", gradient: "from-cyan-500/20 via-primary/10 to-transparent" },
-  { title: "Automation Suite", category: "n8n / REST API", gradient: "from-pink-500/20 via-primary/10 to-transparent" },
+  { title: "E-Commerce Platform", category: "WordPress / WooCommerce" },
+  { title: "SaaS Dashboard", category: "Laravel / React" },
+  { title: "Booking System", category: "Laravel / API" },
+  { title: "Corporate Website", category: "WordPress / Custom" },
+  { title: "Payment Portal", category: "Laravel / Stripe" },
+  { title: "Automation Suite", category: "n8n / REST API" },
 ];
 
 const Portfolio = () => {
@@ -21,7 +22,7 @@ const Portfolio = () => {
             Portfolio
           </p>
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Selected work
+            Selected projects
           </h2>
         </div>
 
@@ -34,17 +35,18 @@ const Portfolio = () => {
               }`}
               style={{ transitionDelay: `${i * 80}ms` }}
             >
-              <div className={`h-48 bg-gradient-to-br ${project.gradient} flex items-center justify-center`}>
-                <div className="rounded-lg border border-border/30 bg-secondary/50 px-5 py-3 text-xs font-medium text-foreground/70">
+              <div className="flex h-52 items-center justify-center bg-gradient-to-br from-primary/15 via-secondary/60 to-card px-6">
+                <div className="rounded-xl border border-border/50 bg-background/40 px-5 py-3 text-xs font-medium text-foreground/75 backdrop-blur-sm">
                   {project.category}
                 </div>
               </div>
-              {/* Hover overlay */}
-              <div className="absolute inset-0 flex items-center justify-center bg-background/80 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
-                <button className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105">
-                  View Project <ExternalLink className="h-4 w-4" />
-                </button>
+
+              <div className="absolute inset-0 flex items-center justify-center bg-background/75 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+                <Button className="rounded-full px-6 text-sm font-semibold neon-glow">
+                  View Project <ExternalLink className="ml-2 h-4 w-4" />
+                </Button>
               </div>
+
               <div className="p-5">
                 <h3 className="text-base font-semibold text-foreground">{project.title}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">{project.category}</p>

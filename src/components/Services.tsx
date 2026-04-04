@@ -14,12 +14,12 @@ const services = [
   },
   {
     icon: Zap,
-    title: "Automation & APIs",
+    title: "Automation & API Integration",
     description: "Streamline workflows with n8n, custom APIs, and third-party integrations.",
   },
   {
     icon: CreditCard,
-    title: "Payment Integration",
+    title: "Payment Gateway Integration",
     description: "Secure payment flows with Stripe, PayPal, bKash, and custom gateways.",
   },
 ];
@@ -35,7 +35,7 @@ const Services = () => {
             Services
           </p>
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            What we do
+            What we build for growing brands
           </h2>
         </div>
 
@@ -51,7 +51,7 @@ const Services = () => {
               <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-secondary text-primary transition-all group-hover:neon-glow">
                 <service.icon className="h-6 w-6" />
               </div>
-              <h3 className="mb-2 text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
+              <h3 className="mb-2 text-lg font-semibold text-foreground transition-colors group-hover:text-primary">
                 {service.title}
               </h3>
               <p className="text-sm leading-relaxed text-muted-foreground">
