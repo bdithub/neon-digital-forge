@@ -2,48 +2,44 @@ import { Lightbulb, Palette, Code, Rocket } from "lucide-react";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 
 const steps = [
-  { icon: Lightbulb, title: "Idea", description: "We discuss your vision, goals, and requirements to build a clear roadmap." },
-  { icon: Palette, title: "Design", description: "We craft clean, modern UI/UX designs tailored to your brand identity." },
-  { icon: Code, title: "Development", description: "Our engineers build your project with clean code, best practices, and testing." },
-  { icon: Rocket, title: "Launch", description: "We deploy, optimize, and ensure everything runs smoothly in production." },
+  { icon: Lightbulb, title: "Idea", description: "Discuss your vision and build a clear roadmap." },
+  { icon: Palette, title: "Design", description: "Craft modern UI/UX tailored to your brand." },
+  { icon: Code, title: "Develop", description: "Build with clean code and best practices." },
+  { icon: Rocket, title: "Launch", description: "Deploy, optimize, and go live with confidence." },
 ];
 
 const HowWeWork = () => {
   const { ref, isVisible } = useScrollAnimation();
 
   return (
-    <section id="process" className="relative py-24">
-      <div ref={ref} className="mx-auto max-w-7xl px-6">
-        <div className="mb-16 text-center">
-          <span className="mb-4 inline-block text-sm font-medium uppercase tracking-wider text-primary">
-            Our Process
-          </span>
-          <h2 className="text-3xl font-bold text-foreground sm:text-4xl lg:text-5xl">
-            How We Work
+    <section id="process" className="relative py-32">
+      <div ref={ref} className="mx-auto max-w-5xl px-6">
+        <div className="mb-20 text-center">
+          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">
+            Process
+          </p>
+          <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            How we work
           </h2>
         </div>
 
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-px overflow-hidden rounded-2xl border border-border/50 bg-border/50 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, i) => (
             <div
               key={step.title}
-              className={`relative text-center transition-all duration-500 ${
-                isVisible ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
+              className={`relative bg-background p-8 transition-all duration-500 hover:bg-secondary/30 ${
+                isVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
               }`}
-              style={{ transitionDelay: `${i * 150}ms` }}
+              style={{ transitionDelay: `${i * 120}ms` }}
             >
-              {/* Connector line */}
-              {i < steps.length - 1 && (
-                <div className="absolute left-[60%] top-10 hidden h-px w-full bg-gradient-to-r from-primary/40 to-transparent lg:block" />
-              )}
-              <div className="relative mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-card text-primary transition-all hover:neon-glow">
-                <step.icon className="h-8 w-8" />
-                <span className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                  {i + 1}
-                </span>
+              <span className="mb-4 block text-[11px] font-medium text-muted-foreground/50">
+                0{i + 1}
+              </span>
+              <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-primary">
+                <step.icon className="h-4 w-4" />
               </div>
-              <h3 className="mb-2 text-lg font-semibold text-foreground">{step.title}</h3>
-              <p className="text-sm text-muted-foreground">{step.description}</p>
+              <h3 className="mb-2 text-sm font-semibold text-foreground">{step.title}</h3>
+              <p className="text-xs leading-relaxed text-muted-foreground">{step.description}</p>
             </div>
           ))}
         </div>
