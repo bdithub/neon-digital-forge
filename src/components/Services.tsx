@@ -29,8 +29,8 @@ const Services = () => {
 
   return (
     <section id="services" className="relative py-32">
-      <div ref={ref} className="mx-auto max-w-5xl px-6">
-        <div className="mb-20 text-center">
+      <div ref={ref} className="mx-auto max-w-6xl px-6">
+        <div className="mb-16 text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">
             Services
           </p>
@@ -39,26 +39,24 @@ const Services = () => {
           </h2>
         </div>
 
-        <div className="space-y-0 divide-y divide-border/50">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {services.map((service, i) => (
             <div
               key={service.title}
-              className={`group flex items-start gap-6 py-8 transition-all duration-500 ${
-                isVisible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+              className={`group rounded-2xl border border-border/50 bg-card p-8 transition-all duration-500 hover:border-primary/30 hover:neon-glow ${
+                isVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
               }`}
               style={{ transitionDelay: `${i * 100}ms` }}
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary transition-all group-hover:neon-glow">
-                <service.icon className="h-5 w-5" />
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-secondary text-primary transition-all group-hover:neon-glow">
+                <service.icon className="h-6 w-6" />
               </div>
-              <div>
-                <h3 className="mb-1 text-base font-semibold text-foreground group-hover:text-primary transition-colors">
-                  {service.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {service.description}
-                </p>
-              </div>
+              <h3 className="mb-2 text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
+                {service.title}
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {service.description}
+              </p>
             </div>
           ))}
         </div>
