@@ -16,7 +16,8 @@ const Contact = () => {
       toast.error("Please fill in all fields.");
       return;
     }
-    toast.success("Message sent! We'll get back to you shortly.");
+
+    toast.success("Message sent! We&apos;ll get back to you shortly.");
     setFormData({ name: "", email: "", message: "" });
   };
 
@@ -41,7 +42,7 @@ const Contact = () => {
             <Input
               placeholder="Name"
               value={formData.name}
-              onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
+              onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
               className="rounded-xl border-border/50 bg-secondary/30 text-sm placeholder:text-muted-foreground/50"
               maxLength={100}
             />
@@ -49,14 +50,14 @@ const Contact = () => {
               type="email"
               placeholder="Email"
               value={formData.email}
-              onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
+              onChange={(e) => setFormData((prev) => ({ ...prev, email: e.target.value }))}
               className="rounded-xl border-border/50 bg-secondary/30 text-sm placeholder:text-muted-foreground/50"
               maxLength={255}
             />
             <Textarea
               placeholder="Message"
               value={formData.message}
-              onChange={(e) => setFormData((p) => ({ ...p, message: e.target.value }))}
+              onChange={(e) => setFormData((prev) => ({ ...prev, message: e.target.value }))}
               className="min-h-[120px] rounded-xl border-border/50 bg-secondary/30 text-sm placeholder:text-muted-foreground/50"
               maxLength={1000}
             />
@@ -67,12 +68,11 @@ const Contact = () => {
         </div>
       </div>
 
-      {/* WhatsApp floating button */}
       <a
         href="https://wa.me/8801XXXXXXXXX"
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/90 text-primary-foreground shadow-lg transition-transform hover:scale-110"
+        className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-110 neon-glow"
         aria-label="Chat on WhatsApp"
       >
         <MessageCircle className="h-5 w-5" />

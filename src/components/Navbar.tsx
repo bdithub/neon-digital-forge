@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 
 const navLinks = [
   { label: "Services", href: "#services" },
-  { label: "Work", href: "#portfolio" },
-  { label: "Process", href: "#process" },
+  { label: "How We Work", href: "#process" },
+  { label: "Portfolio", href: "#portfolio" },
   { label: "About", href: "#about" },
   { label: "Contact", href: "#contact" },
 ];
@@ -14,7 +14,7 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border/40 bg-background/60 backdrop-blur-xl">
+    <nav className="fixed left-0 right-0 top-0 z-50 border-b border-border/40 bg-background/60 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
         <a href="#" className="text-lg font-bold tracking-tight text-foreground">
           Websiy<span className="text-primary">.</span>
@@ -30,14 +30,18 @@ const Navbar = () => {
               {link.label}
             </a>
           ))}
-          <Button size="sm" className="rounded-full px-5 text-xs font-medium">
-            Get Started
-          </Button>
+          <a href="#contact">
+            <Button size="sm" className="rounded-full px-5 text-xs font-medium">
+              Get Started
+            </Button>
+          </a>
         </div>
 
         <button
+          type="button"
           className="text-foreground md:hidden"
           onClick={() => setIsOpen(!isOpen)}
+          aria-label="Toggle navigation"
         >
           {isOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
@@ -56,7 +60,9 @@ const Navbar = () => {
                 {link.label}
               </a>
             ))}
-            <Button className="mt-2 w-full rounded-full text-sm">Get Started</Button>
+            <a href="#contact" onClick={() => setIsOpen(false)}>
+              <Button className="mt-2 w-full rounded-full text-sm">Get Started</Button>
+            </a>
           </div>
         </div>
       )}

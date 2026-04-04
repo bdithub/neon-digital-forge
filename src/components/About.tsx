@@ -26,9 +26,7 @@ const About = () => {
               Building the future of web
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Websiy Agency is a Bangladesh-based web and software company
-              specializing in modern, scalable digital solutions. We combine WordPress
-              flexibility with Laravel power to deliver products that drive real growth.
+              Websiy Agency is a Bangladesh-based web and software company specializing in modern, scalable digital solutions. We combine WordPress flexibility with Laravel power to deliver products that drive real growth.
             </p>
           </div>
 

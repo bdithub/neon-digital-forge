@@ -4,11 +4,8 @@ const techs = [
   { name: "WordPress", icon: "🌐" },
   { name: "Laravel", icon: "🔺" },
   { name: "MySQL", icon: "🗄️" },
-  { name: "REST API", icon: "⚡" },
+  { name: "API", icon: "⚡" },
   { name: "n8n", icon: "🔗" },
-  { name: "React", icon: "⚛️" },
-  { name: "Tailwind", icon: "🎨" },
-  { name: "Stripe", icon: "💳" },
 ];
 
 const TechStack = () => {
@@ -19,10 +16,10 @@ const TechStack = () => {
       <div ref={ref} className="mx-auto max-w-5xl px-6">
         <div className="mb-16 text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">
-            Technologies
+            Tech Stack
           </p>
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Our stack
+            Tools we build with
           </h2>
         </div>
 
@@ -38,7 +35,7 @@ const TechStack = () => {
               <span className="text-lg transition-transform duration-300 group-hover:scale-110">
                 {tech.icon}
               </span>
-              <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+              <span className="text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground">
                 {tech.name}
               </span>
             </div>
