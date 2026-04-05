@@ -5,6 +5,21 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import AuthPage from "./pages/AuthPage.tsx";
+import TrackingPage from "./pages/TrackingPage.tsx";
+import ThankYouPage from "./pages/ThankYouPage.tsx";
+import AdminLayout from "./layouts/AdminLayout.tsx";
+import ClientLayout from "./layouts/ClientLayout.tsx";
+import AdminDashboard from "./pages/admin/AdminDashboard.tsx";
+import ClientList from "./pages/admin/ClientList.tsx";
+import ProjectList from "./pages/admin/ProjectList.tsx";
+import InvoiceList from "./pages/admin/InvoiceList.tsx";
+import PaymentManagement from "./pages/admin/PaymentManagement.tsx";
+import AccountingDashboard from "./pages/admin/AccountingDashboard.tsx";
+import ClientDashboard from "./pages/client/ClientDashboard.tsx";
+import ClientProjects from "./pages/client/ClientProjects.tsx";
+import ProjectDetail from "./pages/client/ProjectDetail.tsx";
+import PaymentPage from "./pages/client/PaymentPage.tsx";
 
 const queryClient = new QueryClient();
 
@@ -16,7 +31,26 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/track" element={<TrackingPage />} />
+          <Route path="/thank-you" element={<ThankYouPage />} />
+
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="clients" element={<ClientList />} />
+            <Route path="projects" element={<ProjectList />} />
+            <Route path="invoices" element={<InvoiceList />} />
+            <Route path="payments" element={<PaymentManagement />} />
+            <Route path="accounting" element={<AccountingDashboard />} />
+          </Route>
+
+          <Route path="/client" element={<ClientLayout />}>
+            <Route path="dashboard" element={<ClientDashboard />} />
+            <Route path="projects" element={<ClientProjects />} />
+            <Route path="projects/:id" element={<ProjectDetail />} />
+            <Route path="payment/:invoiceId" element={<PaymentPage />} />
+          </Route>
+
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
