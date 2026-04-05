@@ -25,6 +25,7 @@ const items = [
   { title: 'Expenses', url: '/admin/expenses', icon: Receipt },
   { title: 'Accounting', url: '/admin/accounting', icon: BarChart3 },
   { title: 'Payment Settings', url: '/admin/payment-settings', icon: Settings },
+  { title: 'Website', url: '/admin/website', icon: Globe },
 ];
 
 export function AdminSidebar() {
