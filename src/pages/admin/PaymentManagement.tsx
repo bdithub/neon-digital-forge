@@ -46,7 +46,7 @@ export default function PaymentManagement() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-foreground">Payment Submissions</h1>
+      <h1 className="text-xl md:text-2xl font-bold text-foreground">Payment Submissions</h1>
 
       <div className="flex gap-3 mb-4">
         <Select value={filterStatus} onValueChange={setFilterStatus}>
