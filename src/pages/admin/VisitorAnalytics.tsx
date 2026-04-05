@@ -115,7 +115,7 @@ function StatCard({ title, value, icon: Icon, live }: { title: string; value: nu
           <p className="text-sm text-muted-foreground">{title}</p>
           <p className="text-2xl font-bold text-foreground flex items-center gap-2">
             {value.toLocaleString()}
-            {live && <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />}
+            {live && <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />}
           </p>
         </div>
       </CardContent>
