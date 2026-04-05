@@ -18,6 +18,7 @@ import ProjectList from "./pages/admin/ProjectList.tsx";
 import InvoiceList from "./pages/admin/InvoiceList.tsx";
 import PaymentManagement from "./pages/admin/PaymentManagement.tsx";
 import AccountingDashboard from "./pages/admin/AccountingDashboard.tsx";
+import ExpenseManagement from "./pages/admin/ExpenseManagement.tsx";
 import PaymentSettings from "./pages/admin/PaymentSettings.tsx";
 import ClientDashboard from "./pages/client/ClientDashboard.tsx";
 import ClientProjects from "./pages/client/ClientProjects.tsx";
