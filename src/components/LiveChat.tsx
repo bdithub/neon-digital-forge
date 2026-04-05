@@ -199,6 +199,8 @@ const LiveChat = () => {
     return `${Math.floor(diff / 86400)}d ago`;
   };
 
+  if (isAdminOrClient) return null;
+
   if (state === 'closed') {
     return (
       <button
