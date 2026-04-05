@@ -251,10 +251,10 @@ export default function PublicPaymentPage() {
                 {merchantMethods.length > 0 && (
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
-                      <Zap className="h-3.5 w-3.5" /> Merchant Payment
+                      <Zap className="h-3.5 w-3.5 text-primary" /> Merchant Payment (Recommended)
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {merchantMethods.map((m) => <MethodButton key={m.id} m={m} />)}
+                      {merchantMethods.map((m) => <MethodButton key={m.id} m={m} isMerchant />)}
                     </div>
                   </div>
                 )}
