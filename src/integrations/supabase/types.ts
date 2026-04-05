@@ -679,6 +679,45 @@ export type Database = {
         }
         Relationships: []
       }
+      site_visits: {
+        Row: {
+          browser: string
+          country: string
+          created_at: string
+          device: string
+          id: string
+          ip_address: string
+          page_path: string
+          referrer: string
+          session_id: string
+          source: string
+        }
+        Insert: {
+          browser?: string
+          country?: string
+          created_at?: string
+          device?: string
+          id?: string
+          ip_address?: string
+          page_path?: string
+          referrer?: string
+          session_id?: string
+          source?: string
+        }
+        Update: {
+          browser?: string
+          country?: string
+          created_at?: string
+          device?: string
+          id?: string
+          ip_address?: string
+          page_path?: string
+          referrer?: string
+          session_id?: string
+          source?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
