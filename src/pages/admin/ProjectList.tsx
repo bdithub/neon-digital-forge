@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Link, Copy } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 
 interface Project {
@@ -20,6 +20,7 @@ interface Project {
   description: string;
   budget: number;
   payment_type: 'full' | 'partial';
+  first_payment_amount: number;
   status: 'pending' | 'in_progress' | 'completed';
   progress: number;
   last_update_note: string;
@@ -32,28 +33,36 @@ interface Client { id: string; full_name: string; email: string; }
 export default function ProjectList() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
+  const [invoiceTokens, setInvoiceTokens] = useState<Record<string, string>>({});
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
   const [form, setForm] = useState({
     client_id: '', title: '', description: '', budget: '', payment_type: 'full' as 'full' | 'partial',
+    first_payment_amount: '0',
     status: 'pending' as 'pending' | 'in_progress' | 'completed', progress: '0', last_update_note: '',
   });
   const { toast } = useToast();
 
   const fetchData = async () => {
-    const [{ data: projectData }, { data: clientData }] = await Promise.all([
+    const [{ data: projectData }, { data: clientData }, { data: invoiceData }] = await Promise.all([
       supabase.from('projects').select('*, profiles(full_name, email)').order('created_at', { ascending: false }),
       supabase.from('profiles').select('id, full_name, email'),
+      supabase.from('invoices').select('project_id, payment_token'),
     ]);
     if (projectData) setProjects(projectData as any);
     if (clientData) setClients(clientData as Client[]);
+    if (invoiceData) {
+      const tokens: Record<string, string> = {};
+      invoiceData.forEach((inv: any) => { tokens[inv.project_id] = inv.payment_token; });
+      setInvoiceTokens(tokens);
+    }
   };
 
   useEffect(() => { fetchData(); }, []);
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ client_id: '', title: '', description: '', budget: '', payment_type: 'full', status: 'pending', progress: '0', last_update_note: '' });
+    setForm({ client_id: '', title: '', description: '', budget: '', payment_type: 'full', first_payment_amount: '0', status: 'pending', progress: '0', last_update_note: '' });
     setDialogOpen(true);
   };
 
@@ -61,8 +70,9 @@ export default function ProjectList() {
     setEditing(p);
     setForm({
       client_id: p.client_id, title: p.title, description: p.description || '',
-      budget: String(p.budget), payment_type: p.payment_type, status: p.status,
-      progress: String(p.progress), last_update_note: p.last_update_note || '',
+      budget: String(p.budget), payment_type: p.payment_type,
+      first_payment_amount: String(p.first_payment_amount || 0),
+      status: p.status, progress: String(p.progress), last_update_note: p.last_update_note || '',
     });
     setDialogOpen(true);
   };
@@ -71,18 +81,17 @@ export default function ProjectList() {
     const payload = {
       client_id: form.client_id, title: form.title, description: form.description,
       budget: parseFloat(form.budget) || 0, payment_type: form.payment_type as any,
+      first_payment_amount: form.payment_type === 'partial' ? (parseFloat(form.first_payment_amount) || 0) : 0,
       status: form.status as any, progress: parseInt(form.progress) || 0, last_update_note: form.last_update_note,
     };
 
     if (editing) {
       const { error } = await supabase.from('projects').update(payload).eq('id', editing.id);
       if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
-
-      // Also update corresponding invoice
       await supabase.from('invoices').update({
         total_amount: payload.budget, payment_type: payload.payment_type as any,
+        first_payment_amount: payload.first_payment_amount,
       }).eq('project_id', editing.id);
-
       toast({ title: 'Project updated' });
     } else {
       const { error } = await supabase.from('projects').insert(payload);
@@ -97,6 +106,13 @@ export default function ProjectList() {
     await supabase.from('projects').delete().eq('id', id);
     toast({ title: 'Project deleted' });
     fetchData();
+  };
+
+  const copyPaymentLink = (projectId: string) => {
+    const token = invoiceTokens[projectId];
+    if (!token) { toast({ title: 'No invoice found', variant: 'destructive' }); return; }
+    navigator.clipboard.writeText(`${window.location.origin}/pay/${token}`);
+    toast({ title: 'Payment link copied!' });
   };
 
   return (
@@ -134,7 +150,8 @@ export default function ProjectList() {
                       <span className="text-xs text-muted-foreground">{p.progress}%</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right space-x-1">
+                    <Button variant="ghost" size="icon" onClick={() => copyPaymentLink(p.id)} title="Copy Payment Link"><Link className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)}><Pencil className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => handleDelete(p.id)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
                   </TableCell>
@@ -170,6 +187,15 @@ export default function ProjectList() {
                 <SelectItem value="partial">Partial Payment</SelectItem>
               </SelectContent>
             </Select>
+            {form.payment_type === 'partial' && (
+              <Input
+                placeholder="First Payment Amount (Advance) ৳"
+                type="number"
+                value={form.first_payment_amount}
+                onChange={(e) => setForm({ ...form, first_payment_amount: e.target.value })}
+                className="bg-secondary border-border"
+              />
+            )}
             <Select value={form.status} onValueChange={(v: any) => setForm({ ...form, status: v })}>
               <SelectTrigger className="bg-secondary border-border"><SelectValue /></SelectTrigger>
               <SelectContent>

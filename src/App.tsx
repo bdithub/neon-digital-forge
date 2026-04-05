@@ -35,6 +35,7 @@ const App = () => (
           <Route path="/login" element={<AuthPage />} />
           <Route path="/track" element={<TrackingPage />} />
           <Route path="/thank-you" element={<ThankYouPage />} />
+          <Route path="/pay/:token" element={<PublicPaymentPage />} />
 
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
