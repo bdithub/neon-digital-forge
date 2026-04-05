@@ -6,10 +6,10 @@ export function useSiteContent<T = Record<string, any>>(section: string, fallbac
     queryKey: ["site-content", section],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("site_content")
+        .from("site_content" as any)
         .select("content")
         .eq("section", section)
-        .maybeSingle();
+        .maybeSingle() as any;
       if (error) throw error;
       return (data?.content as T) ?? fallback;
     },
