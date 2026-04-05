@@ -22,6 +22,7 @@ import ExpenseManagement from "./pages/admin/ExpenseManagement.tsx";
 import PaymentSettings from "./pages/admin/PaymentSettings.tsx";
 import WebsiteSettings from "./pages/admin/WebsiteSettings.tsx";
 import AdminLiveChat from "./pages/admin/LiveChat.tsx";
+import ChatSettings from "./pages/admin/ChatSettings.tsx";
 import LiveChat from "./components/LiveChat.tsx";
 import ClientDashboard from "./pages/client/ClientDashboard.tsx";
 import ClientProjects from "./pages/client/ClientProjects.tsx";
