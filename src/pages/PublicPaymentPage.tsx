@@ -29,6 +29,8 @@ export default function PublicPaymentPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [bkashStatus, setBkashStatus] = useState<{ enabled: boolean; configured: boolean } | null>(null);
+  const [bkashLoading, setBkashLoading] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -46,10 +48,22 @@ export default function PublicPaymentPage() {
       const { data: m } = await supabase.from('payment_methods').select('*').eq('is_active', true);
       if (m) {
         setMethods(m as any);
-        // Auto-select first merchant method if available
         const firstMerchant = (m as any[]).find((pm: any) => pm.category === 'merchant');
         if (firstMerchant) setSelectedMethod(firstMerchant);
       }
+
+      // Check bKash API status
+      try {
+        const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+        const res = await fetch(`https://${projectId}.supabase.co/functions/v1/bkash-payment`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'status' }),
+        });
+        const statusData = await res.json();
+        if (statusData.enabled !== undefined) setBkashStatus(statusData);
+      } catch { /* bKash not available */ }
+
       setLoading(false);
     };
     load();
