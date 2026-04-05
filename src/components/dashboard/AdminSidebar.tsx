@@ -28,6 +28,8 @@ const items = [
   { title: 'Website', url: '/admin/website', icon: Globe },
   { title: 'Live Chat', url: '/admin/live-chat', icon: MessageSquare },
   { title: 'Chat Settings', url: '/admin/chat-settings', icon: Settings },
+  { title: 'SEO Settings', url: '/admin/seo-settings', icon: Search },
+  { title: 'Analytics', url: '/admin/analytics', icon: Activity },
 ];
 
 export function AdminSidebar() {

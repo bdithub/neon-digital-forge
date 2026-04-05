@@ -35,10 +35,13 @@ import PaymentPage from "./pages/client/PaymentPage.tsx";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
+function AppContent() {
+  useVisitorTracking();
+  return (
+    <>
+      <SeoHead />
+      <Routes>
+        <Route path="/" element={<Index />} />
       <Sonner />
       <BrowserRouter>
         <Routes>
