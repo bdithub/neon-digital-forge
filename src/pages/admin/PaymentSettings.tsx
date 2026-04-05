@@ -169,6 +169,13 @@ export default function PaymentSettings() {
 
   const saveBkashConfig = async () => {
     setSavingMerchant(true);
+
+    // Upload merchant logo if provided
+    let logoUrl = merchantLogoPreview;
+    if (merchantLogoFile) {
+      try { logoUrl = await uploadLogo(merchantLogoFile); } catch { toast.error('Failed to upload logo'); setSavingMerchant(false); return; }
+    }
+
     const payload = {
       provider: 'bkash',
       app_key: bkashConfig.app_key,
@@ -187,8 +194,32 @@ export default function PaymentSettings() {
       const { error } = await supabase.from('merchant_config').insert([payload]);
       if (error) { toast.error(error.message); setSavingMerchant(false); return; }
     }
+
+    // Sync to payment_methods table so it appears on the public payment page
+    const methodPayload = {
+      name: 'bKash',
+      category: 'merchant',
+      method_type: 'merchant',
+      is_active: bkashConfig.is_enabled,
+      logo_url: logoUrl,
+      account_number: '',
+      custom_fields: JSON.parse('[]'),
+      bank_details: JSON.parse('{}'),
+      instructions: 'Pay instantly via bKash merchant gateway',
+      account_type: 'merchant',
+    };
+
+    // Check if a merchant payment_method row already exists for bKash
+    const { data: existing } = await supabase.from('payment_methods').select('id').eq('category', 'merchant').eq('name', 'bKash').maybeSingle();
+    if (existing) {
+      await supabase.from('payment_methods').update(methodPayload).eq('id', existing.id);
+    } else {
+      await supabase.from('payment_methods').insert([methodPayload]);
+    }
+
     toast.success('bKash configuration saved');
     setSavingMerchant(false);
+    setMerchantLogoFile(null);
     fetchData();
   };
 
