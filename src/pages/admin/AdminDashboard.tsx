@@ -25,6 +25,7 @@ export default function AdminDashboard() {
         revenue,
         pending,
       });
+      setLoading(false);
     };
     fetchStats();
   }, []);
