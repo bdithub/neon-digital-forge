@@ -1,6 +1,7 @@
 import { Outlet, Navigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/dashboard/AdminSidebar';
+import { NotificationBell } from '@/components/dashboard/NotificationBell';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function AdminLayout() {
