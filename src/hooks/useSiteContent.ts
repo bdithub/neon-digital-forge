@@ -25,7 +25,7 @@ export function useSiteTable<T>(table: string, orderBy = "sort_order") {
       const { data, error } = await supabase
         .from(table as any)
         .select("*")
-        .order(orderBy);
+        .order(orderBy) as any;
       if (error) throw error;
       return (data as T[]) ?? [];
     },
