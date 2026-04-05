@@ -41,6 +41,8 @@ export default function PaymentSettings() {
   });
   const [savingMerchant, setSavingMerchant] = useState(false);
   const [merchantConfigOpen, setMerchantConfigOpen] = useState(false);
+  const [merchantLogoFile, setMerchantLogoFile] = useState<File | null>(null);
+  const [merchantLogoPreview, setMerchantLogoPreview] = useState<string>('');
 
   const fetchData = async () => {
     const [{ data: m }, { data: mc }] = await Promise.all([
@@ -48,10 +50,15 @@ export default function PaymentSettings() {
       supabase.from('merchant_config').select('*'),
     ]);
     if (m) setMethods(m as any);
-    if (mc) {
+      if (mc) {
       setMerchantConfigs(mc as any);
       const bk = (mc as any[]).find((c: any) => c.provider === 'bkash');
       if (bk) setBkashConfig(bk);
+    }
+    // Load existing merchant logo from payment_methods
+    if (m) {
+      const bkashMethod = (m as any[]).find((pm: any) => pm.category === 'merchant' && pm.name === 'bKash');
+      if (bkashMethod?.logo_url) setMerchantLogoPreview(bkashMethod.logo_url);
     }
   };
 
@@ -167,6 +174,13 @@ export default function PaymentSettings() {
 
   const saveBkashConfig = async () => {
     setSavingMerchant(true);
+
+    // Upload merchant logo if provided
+    let logoUrl = merchantLogoPreview;
+    if (merchantLogoFile) {
+      try { logoUrl = await uploadLogo(merchantLogoFile); } catch { toast.error('Failed to upload logo'); setSavingMerchant(false); return; }
+    }
+
     const payload = {
       provider: 'bkash',
       app_key: bkashConfig.app_key,
@@ -185,8 +199,32 @@ export default function PaymentSettings() {
       const { error } = await supabase.from('merchant_config').insert([payload]);
       if (error) { toast.error(error.message); setSavingMerchant(false); return; }
     }
+
+    // Sync to payment_methods table so it appears on the public payment page
+    const methodPayload = {
+      name: 'bKash',
+      category: 'merchant',
+      method_type: 'merchant',
+      is_active: bkashConfig.is_enabled,
+      logo_url: logoUrl,
+      account_number: '',
+      custom_fields: JSON.parse('[]'),
+      bank_details: JSON.parse('{}'),
+      instructions: 'Pay instantly via bKash merchant gateway',
+      account_type: 'merchant',
+    };
+
+    // Check if a merchant payment_method row already exists for bKash
+    const { data: existing } = await supabase.from('payment_methods').select('id').eq('category', 'merchant').eq('name', 'bKash').maybeSingle();
+    if (existing) {
+      await supabase.from('payment_methods').update(methodPayload).eq('id', existing.id);
+    } else {
+      await supabase.from('payment_methods').insert([methodPayload]);
+    }
+
     toast.success('bKash configuration saved');
     setSavingMerchant(false);
+    setMerchantLogoFile(null);
     fetchData();
   };
 
@@ -288,6 +326,19 @@ export default function PaymentSettings() {
                     <Label className="text-foreground">Base URL</Label>
                     <Input value={bkashConfig.base_url} onChange={(e) => setBkashConfig({ ...bkashConfig, base_url: e.target.value })} className="bg-secondary border-border" />
                   </div>
+                  {/* Logo Upload */}
+                  <div className="space-y-1">
+                    <Label className="text-foreground">Merchant Logo / Icon</Label>
+                    <div className="flex items-center gap-3">
+                      {(merchantLogoPreview || merchantLogoFile) && (
+                        <div className="h-10 w-10 rounded-lg bg-secondary overflow-hidden">
+                          <img src={merchantLogoFile ? URL.createObjectURL(merchantLogoFile) : merchantLogoPreview} alt="" className="h-full w-full object-contain" />
+                        </div>
+                      )}
+                      <Input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setMerchantLogoFile(e.target.files[0])} className="bg-secondary border-border" />
+                    </div>
+                  </div>
+
                   <div className="flex items-center justify-between pt-2">
                     <div className="flex items-center gap-6">
                       <div className="flex items-center gap-2">

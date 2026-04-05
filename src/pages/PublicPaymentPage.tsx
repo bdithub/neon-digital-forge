@@ -44,10 +44,12 @@ export default function PublicPaymentPage() {
       setProject((inv as any).projects);
 
       const { data: m } = await supabase.from('payment_methods').select('*').eq('is_active', true);
-      if (m) setMethods(m as any);
-
-      // Check if bKash merchant is enabled (public can't read merchant_config, so we check via method_type)
-      // For now we just check if there's a merchant type method
+      if (m) {
+        setMethods(m as any);
+        // Auto-select first merchant method if available
+        const firstMerchant = (m as any[]).find((pm: any) => pm.category === 'merchant');
+        if (firstMerchant) setSelectedMethod(firstMerchant);
+      }
       setLoading(false);
     };
     load();
@@ -146,27 +148,40 @@ export default function PublicPaymentPage() {
     </Button>
   );
 
-  const MethodButton = ({ m }: { m: PaymentMethod }) => (
+  const MethodButton = ({ m, isMerchant }: { m: PaymentMethod; isMerchant?: boolean }) => (
     <button
       onClick={() => { setSelectedMethod(m); setFormData({}); setFileUploads({}); }}
-      className={`p-4 rounded-lg border text-left transition-all flex items-center gap-3 ${
-        selectedMethod?.id === m.id ? 'border-primary bg-primary/10' : 'border-border/50 bg-secondary/30 hover:border-border'
+      className={`p-4 rounded-lg border text-left transition-all flex items-center gap-3 relative ${
+        selectedMethod?.id === m.id
+          ? 'border-primary bg-primary/10 neon-glow'
+          : isMerchant
+            ? 'border-primary/30 bg-secondary/30 hover:border-primary/60 hover:neon-glow'
+            : 'border-border/50 bg-secondary/30 hover:border-border'
       }`}
     >
+      {isMerchant && (
+        <span className="absolute -top-2 right-3 bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-full">
+          Recommended
+        </span>
+      )}
       {m.logo_url ? (
         <img src={m.logo_url} alt={m.name} className="h-10 w-10 rounded-lg object-contain bg-secondary p-1" />
       ) : (
         <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
           {m.category === 'mobile_banking' ? <Smartphone className="h-5 w-5 text-muted-foreground" /> :
            m.category === 'bank' ? <Building2 className="h-5 w-5 text-muted-foreground" /> :
-           <Zap className="h-5 w-5 text-muted-foreground" />}
+           <Zap className="h-5 w-5 text-primary" />}
         </div>
       )}
       <div className="min-w-0">
         <p className="text-foreground font-medium">{m.name}</p>
-        <div className="flex items-center gap-1">
-          <p className="text-sm text-primary font-mono truncate">{m.account_number}</p>
-        </div>
+        {isMerchant ? (
+          <p className="text-xs text-primary font-medium">⚡ Instant Payment</p>
+        ) : (
+          <div className="flex items-center gap-1">
+            <p className="text-sm text-primary font-mono truncate">{m.account_number}</p>
+          </div>
+        )}
       </div>
     </button>
   );
@@ -236,10 +251,10 @@ export default function PublicPaymentPage() {
                 {merchantMethods.length > 0 && (
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
-                      <Zap className="h-3.5 w-3.5" /> Merchant Payment
+                      <Zap className="h-3.5 w-3.5 text-primary" /> Merchant Payment (Recommended)
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {merchantMethods.map((m) => <MethodButton key={m.id} m={m} />)}
+                      {merchantMethods.map((m) => <MethodButton key={m.id} m={m} isMerchant />)}
                     </div>
                   </div>
                 )}
@@ -341,9 +356,13 @@ export default function PublicPaymentPage() {
                   {/* Merchant placeholder */}
                   {selectedMethod.method_type === 'merchant' || selectedMethod.category === 'merchant' ? (
                     <div className="text-center py-6">
-                      <CreditCard className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
-                      <p className="text-foreground font-medium">Merchant Payment</p>
-                      <p className="text-sm text-muted-foreground">Coming soon — please use manual payment for now</p>
+                      <Zap className="h-12 w-12 text-primary mx-auto mb-2" />
+                      <p className="text-foreground font-medium text-lg">Pay with {selectedMethod.name}</p>
+                      <p className="text-sm text-muted-foreground mb-4">Instant & secure merchant payment</p>
+                      <Button size="lg" className="neon-glow" disabled>
+                        <Zap className="mr-2 h-4 w-4" /> Pay Now — ৳{dueAmount.toLocaleString()}
+                      </Button>
+                      <p className="text-xs text-muted-foreground mt-3">API integration coming soon</p>
                     </div>
                   ) : (
                     <>
