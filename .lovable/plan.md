@@ -1,55 +1,108 @@
 
 
-# Fix bKash Merchant Payment — Remove "Coming Soon", Add Live Payment Flow
+# Agency Financial System Upgrade
 
 ## Overview
 
-There is no bKash edge function yet, so we need to create the full bKash Tokenized Payment flow via a Supabase Edge Function, then update the public payment page to check merchant config status and enable the "Pay Now" button when credentials are configured.
+Add project cancellation with refunds, expense management, and a unified accounting ledger to the Agency Management System. This requires database schema changes, new pages, and updates to existing components.
 
-## Changes
+## Database Changes
 
-### 1. Create Edge Function: `supabase/functions/bkash-payment/index.ts`
+### 1. Extend `project_status` enum
+Add `cancelled` and `refunded` values.
 
-Handles three actions:
-- **create**: Calls bKash Grant Token API, then Create Payment API. Returns the `bkashURL` for redirect.
-- **callback**: Called after bKash redirects back. Calls Execute Payment API, records the payment in `invoice_payments`, returns success/fail.
+### 2. Extend `invoice_status` enum
+Add `refunded` and `partial_refund` values.
 
-Flow:
-1. Read bKash credentials from `merchant_config` table (using service role)
-2. Grant Token -> Create Payment -> return redirect URL
-3. On callback: Execute Payment -> insert into `invoice_payments` -> redirect to thank-you page
+### 3. New table: `expenses`
+| Column | Type | Default |
+|--------|------|---------|
+| id | uuid PK | gen_random_uuid() |
+| title | text | required |
+| amount | numeric | 0 |
+| category | text | 'other' |
+| notes | text | '' |
+| expense_date | date | now() |
+| created_at | timestamptz | now() |
 
-### 2. Update `src/pages/PublicPaymentPage.tsx`
+RLS: admin-only ALL.
 
-- Fetch `merchant_config` for bKash to check if `is_enabled` and credentials are configured
-- Replace the static merchant section (lines 356-366):
-  - If bKash is enabled+configured: show "Instant & Secure Payment via bKash", enabled "Pay Now" button, green status dot
-  - If not configured: show "API integration coming soon", disabled button, red status dot
-- On "Pay Now" click: call the `bkash-payment` edge function with `action: 'create'`, invoice_id, amount, then redirect to the returned `bkashURL`
+### 4. New table: `refunds`
+| Column | Type | Default |
+|--------|------|---------|
+| id | uuid PK | gen_random_uuid() |
+| invoice_id | uuid FK -> invoices | required |
+| project_id | uuid FK -> projects | required |
+| amount | numeric | 0 |
+| refund_type | text | 'full' (full/partial) |
+| reason | text | '' |
+| refunded_by | uuid | auth.uid() |
+| created_at | timestamptz | now() |
 
-### 3. Create callback route + page: `src/pages/BkashCallbackPage.tsx`
+RLS: admin-only ALL; clients can view own (via invoice_id -> invoices.client_id).
 
-- Route: `/bkash-callback`
-- Reads `paymentID` and `status` from URL query params
-- Calls edge function with `action: 'callback'` to execute payment
-- Shows success/failure and redirects to thank-you page
+### 5. Add columns to `projects`
+- `cancel_reason` text default ''
+- `cancelled_by` text default '' (stores 'admin' or 'client')
+- `cancelled_at` timestamptz nullable
 
-### 4. Update `src/App.tsx`
+### 6. New view: `transaction_ledger` (or computed client-side)
+Union of verified payments (income +), refunds (-), and expenses (-) with type, amount, reference, and date.
 
-- Add route `/bkash-callback` -> `BkashCallbackPage`
+## Frontend Changes
+
+### 1. Update `StatusBadge.tsx`
+Add `cancelled`, `refunded`, `partial_refund` status styles (red/orange tones).
+
+### 2. Update `ProjectList.tsx` (Admin)
+- Add `cancelled` to status dropdown in edit dialog
+- Add "Cancel Project" button per row (opens dialog with reason field)
+- On cancel: update project status to `cancelled`, set cancel fields
+- Add "Refund" button (visible when project has payments and is cancelled)
+- Refund dialog: show paid amount, choose full/partial, enter amount, confirm
+- On refund: insert into `refunds`, update invoice status to `refunded`/`partial_refund`, update project status to `refunded` if full
+
+### 3. Update `ProjectDetail.tsx` (Client)
+- Show cancelled/refunded status with reason and date
+- Hide "Make Payment" button for cancelled/refunded projects
+- Show refund info if applicable
+
+### 4. Create `src/pages/admin/ExpenseManagement.tsx`
+- Table of expenses with add/edit/delete
+- Fields: title, amount, category (dropdown: Hosting, Ads, Tools, Salary, Office, Other), date, notes
+- Filter by category and date range
+
+### 5. Rewrite `AccountingDashboard.tsx`
+- Summary cards: Total Income (green), Total Expenses (red), Total Refunds (red), Net Balance
+- Compute from: verified payments (income), expenses table (expenses), refunds table (refunds)
+- Transaction history table below: unified ledger showing all entries sorted by date
+  - Type badge (Income green, Expense red, Refund orange)
+  - Amount with +/- prefix
+  - Reference (project title or expense title)
+  - Date
+
+### 6. Update `AdminSidebar.tsx`
+- Add "Expenses" nav item with Receipt icon, route `/admin/expenses`
+
+### 7. Update `App.tsx`
+- Add routes: `/admin/expenses` -> ExpenseManagement
 
 ## Files Created/Modified
 
-1. **Create** `supabase/functions/bkash-payment/index.ts` — bKash tokenized payment edge function
-2. **Update** `src/pages/PublicPaymentPage.tsx` — dynamic merchant status check, functional Pay Now button
-3. **Create** `src/pages/BkashCallbackPage.tsx` — handles bKash payment callback
-4. **Update** `src/App.tsx` — add callback route
+1. **Migration SQL** — extend enums, create `expenses` and `refunds` tables, add cancel columns to projects
+2. **Update** `src/components/dashboard/StatusBadge.tsx` — add cancelled/refunded styles
+3. **Update** `src/pages/admin/ProjectList.tsx` — cancel + refund functionality
+4. **Update** `src/pages/client/ProjectDetail.tsx` — show cancel/refund status
+5. **Create** `src/pages/admin/ExpenseManagement.tsx` — expense CRUD
+6. **Rewrite** `src/pages/admin/AccountingDashboard.tsx` — full accounting with ledger
+7. **Update** `src/components/dashboard/AdminSidebar.tsx` — add Expenses nav
+8. **Update** `src/App.tsx` — add expenses route
+9. **Update** `src/integrations/supabase/types.ts` — auto-updated after migration
 
-## Technical Details
+## Technical Notes
 
-- bKash Tokenized API flow: Grant Token -> Create Payment -> (user pays on bKash) -> Execute Payment
-- Credentials fetched server-side from `merchant_config` table using service role key
-- Callback URL points to the app's `/bkash-callback` route with query params
-- The edge function uses `is_live` flag to switch between sandbox and production base URLs
-- Status check on public page: query `merchant_config` where `provider = 'bkash'` and `is_enabled = true` with non-empty `app_key`
+- Net Balance = SUM(verified payments) - SUM(refunds) - SUM(expenses), computed client-side from three queries
+- Transaction ledger is a client-side union of three data sources, sorted by date descending
+- Refund processing does NOT trigger the existing `recalc_paid_amount` trigger — refunds are tracked separately to preserve the audit trail of what was actually paid vs refunded
+- The `cancelled` project status prevents further payments via existing milestone logic checks
 
