@@ -41,6 +41,8 @@ export default function PaymentSettings() {
   });
   const [savingMerchant, setSavingMerchant] = useState(false);
   const [merchantConfigOpen, setMerchantConfigOpen] = useState(false);
+  const [merchantLogoFile, setMerchantLogoFile] = useState<File | null>(null);
+  const [merchantLogoPreview, setMerchantLogoPreview] = useState<string>('');
 
   const fetchData = async () => {
     const [{ data: m }, { data: mc }] = await Promise.all([
