@@ -6,38 +6,29 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
-import { CreditCard, Lock, Upload, CheckCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import { CreditCard, Lock, Upload, CheckCircle, Copy, Smartphone, Building2, Zap, Check } from 'lucide-react';
 
-interface CustomField {
-  name: string;
-  label: string;
-  type: 'text' | 'number' | 'file' | 'textarea';
-  required: boolean;
-}
-
+interface CustomField { name: string; label: string; type: 'text' | 'number' | 'file' | 'textarea'; required: boolean; }
 interface PaymentMethod {
-  id: string;
-  name: string;
-  account_number: string;
-  instructions: string;
-  method_type: string;
-  custom_fields: CustomField[];
-  is_active: boolean;
+  id: string; name: string; account_number: string; instructions: string; method_type: string;
+  custom_fields: CustomField[]; is_active: boolean; category: string; account_type: string;
+  logo_url: string; bank_details: Record<string, string>;
 }
 
 export default function PublicPaymentPage() {
   const { token } = useParams();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [invoice, setInvoice] = useState<any>(null);
   const [project, setProject] = useState<any>(null);
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
+  const [merchantEnabled, setMerchantEnabled] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [fileUploads, setFileUploads] = useState<Record<string, File>>({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -52,28 +43,34 @@ export default function PublicPaymentPage() {
       setInvoice(inv);
       setProject((inv as any).projects);
 
-      const { data: m } = await supabase
-        .from('payment_methods')
-        .select('*')
-        .eq('is_active', true);
+      const { data: m } = await supabase.from('payment_methods').select('*').eq('is_active', true);
       if (m) setMethods(m as any);
+
+      // Check if bKash merchant is enabled (public can't read merchant_config, so we check via method_type)
+      // For now we just check if there's a merchant type method
       setLoading(false);
     };
     load();
   }, [token]);
+
+  const copyToClipboard = async (text: string, field: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(field);
+      toast.success('Copied!');
+      setTimeout(() => setCopiedField(null), 2000);
+    } catch { toast.error('Failed to copy'); }
+  };
 
   const getDueAmount = () => {
     if (!invoice) return 0;
     const total = Number(invoice.total_amount);
     const paid = Number(invoice.paid_amount);
     const firstPayment = Number(invoice.first_payment_amount);
-
     if (invoice.payment_type === 'full') return total - paid;
-
-    // Partial payment logic
     if (paid === 0) return firstPayment > 0 ? firstPayment : total;
     if (paid < total && project?.progress >= 100) return total - paid;
-    return 0; // locked until 100%
+    return 0;
   };
 
   const isSecondPaymentLocked = () => {
@@ -85,21 +82,15 @@ export default function PublicPaymentPage() {
   const handleSubmit = async () => {
     if (!invoice || !selectedMethod) return;
     setSubmitting(true);
-
     const dueAmount = getDueAmount();
     let screenshotUrl = '';
 
-    // Upload any file fields
     const submittedData = { ...formData };
     for (const [fieldName, file] of Object.entries(fileUploads)) {
       const fileName = `${invoice.id}/${Date.now()}_${file.name}`;
-      const { data: uploadData } = await supabase.storage
-        .from('payment-screenshots')
-        .upload(fileName, file);
+      const { data: uploadData } = await supabase.storage.from('payment-screenshots').upload(fileName, file);
       if (uploadData) {
-        const { data: urlData } = supabase.storage
-          .from('payment-screenshots')
-          .getPublicUrl(fileName);
+        const { data: urlData } = supabase.storage.from('payment-screenshots').getPublicUrl(fileName);
         submittedData[fieldName] = urlData.publicUrl;
         if (fieldName === 'screenshot') screenshotUrl = urlData.publicUrl;
       }
@@ -115,7 +106,7 @@ export default function PublicPaymentPage() {
     });
 
     if (error) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast.error(error.message);
       setSubmitting(false);
       return;
     }
@@ -145,10 +136,44 @@ export default function PublicPaymentPage() {
   const dueAmount = getDueAmount();
   const locked = isSecondPaymentLocked();
 
+  const mobileMethods = methods.filter(m => m.category === 'mobile_banking');
+  const bankMethods = methods.filter(m => m.category === 'bank');
+  const merchantMethods = methods.filter(m => m.category === 'merchant');
+
+  const CopyBtn = ({ text, field }: { text: string; field: string }) => (
+    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary" onClick={() => copyToClipboard(text, field)}>
+      {copiedField === field ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
+    </Button>
+  );
+
+  const MethodButton = ({ m }: { m: PaymentMethod }) => (
+    <button
+      onClick={() => { setSelectedMethod(m); setFormData({}); setFileUploads({}); }}
+      className={`p-4 rounded-lg border text-left transition-all flex items-center gap-3 ${
+        selectedMethod?.id === m.id ? 'border-primary bg-primary/10' : 'border-border/50 bg-secondary/30 hover:border-border'
+      }`}
+    >
+      {m.logo_url ? (
+        <img src={m.logo_url} alt={m.name} className="h-10 w-10 rounded-lg object-contain bg-secondary p-1" />
+      ) : (
+        <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+          {m.category === 'mobile_banking' ? <Smartphone className="h-5 w-5 text-muted-foreground" /> :
+           m.category === 'bank' ? <Building2 className="h-5 w-5 text-muted-foreground" /> :
+           <Zap className="h-5 w-5 text-muted-foreground" />}
+        </div>
+      )}
+      <div className="min-w-0">
+        <p className="text-foreground font-medium">{m.name}</p>
+        <div className="flex items-center gap-1">
+          <p className="text-sm text-primary font-mono truncate">{m.account_number}</p>
+        </div>
+      </div>
+    </button>
+  );
+
   return (
     <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-2xl mx-auto space-y-6">
-        {/* Header */}
         <div className="text-center">
           <h1 className="text-3xl font-bold text-primary">Websiy Agency</h1>
           <p className="text-muted-foreground">Secure Payment Portal</p>
@@ -156,13 +181,9 @@ export default function PublicPaymentPage() {
 
         {/* Project Info */}
         <Card className="bg-card border-border/50">
-          <CardHeader>
-            <CardTitle className="text-foreground">{project?.title}</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle className="text-foreground">{project?.title}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            {project?.tracking_id && (
-              <p className="text-sm text-primary font-mono">{project.tracking_id}</p>
-            )}
+            {project?.tracking_id && <p className="text-sm text-primary font-mono">{project.tracking_id}</p>}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-xs text-muted-foreground uppercase">Total Amount</p>
@@ -184,7 +205,6 @@ export default function PublicPaymentPage() {
           </CardContent>
         </Card>
 
-        {/* Payment Status */}
         {invoice.status === 'paid' && (
           <Card className="bg-card border-primary/50">
             <CardContent className="pt-6 text-center">
@@ -206,44 +226,105 @@ export default function PublicPaymentPage() {
           </Card>
         )}
 
-        {/* Payment Form */}
         {invoice.status !== 'paid' && !locked && dueAmount > 0 && (
           <>
             {/* Method Selection */}
             <Card className="bg-card border-border/50">
-              <CardHeader>
-                <CardTitle className="text-foreground">Select Payment Method</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {methods.map((m) => (
-                    <button
-                      key={m.id}
-                      onClick={() => { setSelectedMethod(m); setFormData({}); setFileUploads({}); }}
-                      className={`p-4 rounded-lg border text-left transition-all ${
-                        selectedMethod?.id === m.id
-                          ? 'border-primary bg-primary/10'
-                          : 'border-border/50 bg-secondary/30 hover:border-border'
-                      }`}
-                    >
-                      <p className="text-foreground font-medium capitalize">{m.name}</p>
-                      <p className="text-sm text-primary font-mono">{m.account_number}</p>
-                      {m.method_type === 'merchant' && (
-                        <span className="text-xs text-muted-foreground mt-1 inline-block">⚡ Auto Payment</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
+              <CardHeader><CardTitle className="text-foreground">Select Payment Method</CardTitle></CardHeader>
+              <CardContent className="space-y-6">
+                {/* Merchant Methods */}
+                {merchantMethods.length > 0 && (
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+                      <Zap className="h-3.5 w-3.5" /> Merchant Payment
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {merchantMethods.map((m) => <MethodButton key={m.id} m={m} />)}
+                    </div>
+                  </div>
+                )}
+
+                {/* Mobile Banking */}
+                {mobileMethods.length > 0 && (
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+                      <Smartphone className="h-3.5 w-3.5" /> Mobile Banking
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {mobileMethods.map((m) => <MethodButton key={m.id} m={m} />)}
+                    </div>
+                  </div>
+                )}
+
+                {/* Bank Transfer */}
+                {bankMethods.length > 0 && (
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+                      <Building2 className="h-3.5 w-3.5" /> Bank Transfer
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {bankMethods.map((m) => <MethodButton key={m.id} m={m} />)}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
-            {/* Instructions & Form */}
+            {/* Selected Method Details & Form */}
             {selectedMethod && (
               <Card className="bg-card border-border/50">
                 <CardHeader>
-                  <CardTitle className="text-foreground capitalize">Pay via {selectedMethod.name}</CardTitle>
+                  <div className="flex items-center gap-3">
+                    {selectedMethod.logo_url ? (
+                      <img src={selectedMethod.logo_url} alt="" className="h-10 w-10 rounded-lg object-contain bg-secondary p-1" />
+                    ) : null}
+                    <CardTitle className="text-foreground">Pay via {selectedMethod.name}</CardTitle>
+                  </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {/* Payment details with copy */}
+                  <div className="bg-secondary/50 rounded-lg p-4 border border-border/30 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Account Number</p>
+                        <p className="text-foreground font-mono">{selectedMethod.account_number}</p>
+                      </div>
+                      <CopyBtn text={selectedMethod.account_number} field={`acc-${selectedMethod.id}`} />
+                    </div>
+
+                    {selectedMethod.category === 'bank' && selectedMethod.bank_details && (
+                      <>
+                        {selectedMethod.bank_details.bank_name && (
+                          <div className="flex items-center justify-between">
+                            <div><p className="text-xs text-muted-foreground">Bank</p><p className="text-foreground text-sm">{selectedMethod.bank_details.bank_name}</p></div>
+                            <CopyBtn text={selectedMethod.bank_details.bank_name} field={`bank-${selectedMethod.id}`} />
+                          </div>
+                        )}
+                        {selectedMethod.bank_details.account_name && (
+                          <div className="flex items-center justify-between">
+                            <div><p className="text-xs text-muted-foreground">Account Name</p><p className="text-foreground text-sm">{selectedMethod.bank_details.account_name}</p></div>
+                            <CopyBtn text={selectedMethod.bank_details.account_name} field={`accname-${selectedMethod.id}`} />
+                          </div>
+                        )}
+                        {selectedMethod.bank_details.branch_name && (
+                          <div><p className="text-xs text-muted-foreground">Branch</p><p className="text-foreground text-sm">{selectedMethod.bank_details.branch_name}</p></div>
+                        )}
+                        {selectedMethod.bank_details.routing_number && (
+                          <div className="flex items-center justify-between">
+                            <div><p className="text-xs text-muted-foreground">Routing Number</p><p className="text-foreground text-sm">{selectedMethod.bank_details.routing_number}</p></div>
+                            <CopyBtn text={selectedMethod.bank_details.routing_number} field={`route-${selectedMethod.id}`} />
+                          </div>
+                        )}
+                        {selectedMethod.bank_details.swift_code && (
+                          <div className="flex items-center justify-between">
+                            <div><p className="text-xs text-muted-foreground">Swift Code</p><p className="text-foreground text-sm">{selectedMethod.bank_details.swift_code}</p></div>
+                            <CopyBtn text={selectedMethod.bank_details.swift_code} field={`swift-${selectedMethod.id}`} />
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+
                   {/* Instructions */}
                   {selectedMethod.instructions && (
                     <div className="bg-secondary/50 rounded-lg p-4 border border-border/30">
@@ -258,82 +339,51 @@ export default function PublicPaymentPage() {
                   </div>
 
                   {/* Merchant placeholder */}
-                  {selectedMethod.method_type === 'merchant' && selectedMethod.name.toLowerCase() === 'bkash' ? (
+                  {selectedMethod.method_type === 'merchant' || selectedMethod.category === 'merchant' ? (
                     <div className="text-center py-6">
                       <CreditCard className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
-                      <p className="text-foreground font-medium">bKash Merchant Payment</p>
+                      <p className="text-foreground font-medium">Merchant Payment</p>
                       <p className="text-sm text-muted-foreground">Coming soon — please use manual payment for now</p>
                     </div>
                   ) : (
                     <>
-                      {/* Dynamic Fields */}
                       {(selectedMethod.custom_fields as CustomField[])?.length > 0 ? (
                         (selectedMethod.custom_fields as CustomField[]).map((field) => (
                           <div key={field.name} className="space-y-1">
                             <Label className="text-foreground">{field.label}{field.required && ' *'}</Label>
                             {field.type === 'file' ? (
-                              <Input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => {
-                                  if (e.target.files?.[0]) {
-                                    setFileUploads({ ...fileUploads, [field.name]: e.target.files[0] });
-                                  }
-                                }}
-                                className="bg-secondary border-border"
-                              />
+                              <Input type="file" accept="image/*"
+                                onChange={(e) => { if (e.target.files?.[0]) setFileUploads({ ...fileUploads, [field.name]: e.target.files[0] }); }}
+                                className="bg-secondary border-border" />
                             ) : field.type === 'textarea' ? (
-                              <Textarea
-                                placeholder={field.label}
-                                value={formData[field.name] || ''}
+                              <Textarea placeholder={field.label} value={formData[field.name] || ''}
                                 onChange={(e) => setFormData({ ...formData, [field.name]: e.target.value })}
-                                className="bg-secondary border-border"
-                              />
+                                className="bg-secondary border-border" />
                             ) : (
-                              <Input
-                                type={field.type}
-                                placeholder={field.label}
-                                value={formData[field.name] || ''}
+                              <Input type={field.type} placeholder={field.label} value={formData[field.name] || ''}
                                 onChange={(e) => setFormData({ ...formData, [field.name]: e.target.value })}
-                                className="bg-secondary border-border"
-                              />
+                                className="bg-secondary border-border" />
                             )}
                           </div>
                         ))
                       ) : (
-                        // Fallback fields if no custom fields defined
                         <>
                           <div className="space-y-1">
                             <Label className="text-foreground">Transaction ID</Label>
-                            <Input
-                              placeholder="Enter transaction ID"
-                              value={formData.trx_id || ''}
+                            <Input placeholder="Enter transaction ID" value={formData.trx_id || ''}
                               onChange={(e) => setFormData({ ...formData, trx_id: e.target.value })}
-                              className="bg-secondary border-border"
-                            />
+                              className="bg-secondary border-border" />
                           </div>
                           <div className="space-y-1">
                             <Label className="text-foreground">Payment Screenshot</Label>
-                            <Input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => {
-                                if (e.target.files?.[0]) {
-                                  setFileUploads({ ...fileUploads, screenshot: e.target.files[0] });
-                                }
-                              }}
-                              className="bg-secondary border-border"
-                            />
+                            <Input type="file" accept="image/*"
+                              onChange={(e) => { if (e.target.files?.[0]) setFileUploads({ ...fileUploads, screenshot: e.target.files[0] }); }}
+                              className="bg-secondary border-border" />
                           </div>
                         </>
                       )}
 
-                      <Button
-                        onClick={handleSubmit}
-                        disabled={submitting}
-                        className="w-full neon-glow"
-                        size="lg"
-                      >
+                      <Button onClick={handleSubmit} disabled={submitting} className="w-full" size="lg">
                         <Upload className="mr-2 h-4 w-4" />
                         {submitting ? 'Submitting...' : `Submit Payment — ৳${dueAmount.toLocaleString()}`}
                       </Button>
