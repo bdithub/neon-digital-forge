@@ -42,40 +42,49 @@ function AppContent() {
       <SeoHead />
       <Routes>
         <Route path="/" element={<Index />} />
+        <Route path="/login" element={<AuthPage />} />
+        <Route path="/track" element={<TrackingPage />} />
+        <Route path="/thank-you" element={<ThankYouPage />} />
+        <Route path="/pay/:token" element={<PublicPaymentPage />} />
+        <Route path="/bkash-callback" element={<BkashCallbackPage />} />
+
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="clients" element={<ClientList />} />
+          <Route path="projects" element={<ProjectList />} />
+          <Route path="invoices" element={<InvoiceList />} />
+          <Route path="payments" element={<PaymentManagement />} />
+          <Route path="expenses" element={<ExpenseManagement />} />
+          <Route path="accounting" element={<AccountingDashboard />} />
+          <Route path="payment-settings" element={<PaymentSettings />} />
+          <Route path="website" element={<WebsiteSettings />} />
+          <Route path="live-chat" element={<AdminLiveChat />} />
+          <Route path="chat-settings" element={<ChatSettings />} />
+          <Route path="seo-settings" element={<SeoSettings />} />
+          <Route path="analytics" element={<VisitorAnalytics />} />
+        </Route>
+
+        <Route path="/client" element={<ClientLayout />}>
+          <Route path="dashboard" element={<ClientDashboard />} />
+          <Route path="projects" element={<ClientProjects />} />
+          <Route path="projects/:id" element={<ProjectDetail />} />
+          <Route path="payment/:invoiceId" element={<PaymentPage />} />
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      <LiveChat />
+    </>
+  );
+}
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/login" element={<AuthPage />} />
-          <Route path="/track" element={<TrackingPage />} />
-          <Route path="/thank-you" element={<ThankYouPage />} />
-          <Route path="/pay/:token" element={<PublicPaymentPage />} />
-          <Route path="/bkash-callback" element={<BkashCallbackPage />} />
-
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<AdminDashboard />} />
-            <Route path="clients" element={<ClientList />} />
-            <Route path="projects" element={<ProjectList />} />
-            <Route path="invoices" element={<InvoiceList />} />
-            <Route path="payments" element={<PaymentManagement />} />
-            <Route path="expenses" element={<ExpenseManagement />} />
-            <Route path="accounting" element={<AccountingDashboard />} />
-            <Route path="payment-settings" element={<PaymentSettings />} />
-            <Route path="website" element={<WebsiteSettings />} />
-            <Route path="live-chat" element={<AdminLiveChat />} />
-            <Route path="chat-settings" element={<ChatSettings />} />
-          </Route>
-
-          <Route path="/client" element={<ClientLayout />}>
-            <Route path="dashboard" element={<ClientDashboard />} />
-            <Route path="projects" element={<ClientProjects />} />
-            <Route path="projects/:id" element={<ProjectDetail />} />
-            <Route path="payment/:invoiceId" element={<PaymentPage />} />
-          </Route>
-
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        <LiveChat />
+        <AppContent />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
