@@ -79,13 +79,7 @@ export default function AdminLiveChat() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [showQuickReplies, setShowQuickReplies] = useState(false);
-  const [newShortcode, setNewShortcode] = useState('');
-  const [newShortcodeMsg, setNewShortcodeMsg] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editShortcode, setEditShortcode] = useState('');
-  const [editMessage, setEditMessage] = useState('');
   const [suggestions, setSuggestions] = useState<QuickReply[]>([]);
   const [selectedSuggestionIdx, setSelectedSuggestionIdx] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
