@@ -48,7 +48,7 @@ export default function PaymentManagement() {
     <div className="space-y-6">
       <h1 className="text-xl md:text-2xl font-bold text-foreground">Payment Submissions</h1>
 
-      <div className="flex gap-3 mb-4">
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <Select value={filterStatus} onValueChange={setFilterStatus}>
           <SelectTrigger className="w-40 bg-secondary border-border"><SelectValue placeholder="Status" /></SelectTrigger>
           <SelectContent>
