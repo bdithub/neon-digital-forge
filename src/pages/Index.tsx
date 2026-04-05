@@ -20,6 +20,7 @@ const Index = () => {
       <TechStack />
       <Portfolio />
       <About />
+      <Testimonials />
       <CTA />
       <Contact />
       <Footer />
