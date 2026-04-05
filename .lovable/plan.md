@@ -1,82 +1,82 @@
 
 
-# Mobile Responsive Upgrade — Admin Dashboard & Live Chat
+# Global Loading Animation System
 
 ## Overview
 
-Make the entire admin dashboard and live chat system fully mobile responsive. The admin live chat page gets a WhatsApp-style single-screen flow on mobile. All admin pages get proper responsive layouts.
+Create a branded loading system using the "Websiy." text logo with neon glow animations. Includes a full-screen overlay loader and inline mini loaders for buttons/sections.
 
-## Changes
+## New Files
 
-### 1. `src/layouts/AdminLayout.tsx` — Mobile-friendly admin shell
+### 1. `src/components/GlobalLoader.tsx` — Full-screen overlay loader
 
-- Reduce main padding from `p-6` to `p-4 md:p-6`
-- The sidebar already uses shadcn's `collapsible="icon"` which handles mobile collapse via `SidebarTrigger` — no changes needed to sidebar itself
+- Black background overlay with `backdrop-blur`, `z-[9999]`, centered content
+- "Websiy." text logo (matching Navbar style) with combined pulse + glow-breathing animation
+- Subtle "Loading..." text below in muted foreground
+- CSS keyframes: scale 1→1.08→1 with neon glow shadow intensity cycling (3s loop)
+- Renders via React portal to `document.body`
+- Disables interaction via `pointer-events-none` on background
 
-### 2. `src/pages/admin/LiveChat.tsx` — WhatsApp-style mobile chat
+### 2. `src/components/MiniLoader.tsx` — Inline/button loader
 
-This is the biggest change. Add mobile detection via `useIsMobile()` hook.
+- Small "Websiy." text or a simple neon-colored spinner
+- Props: `size?: 'sm' | 'md'`, `text?: string` (e.g. "Submitting...")
+- Used inside buttons, cards, sections for local loading states
 
-**Desktop (unchanged):** Side-by-side chat list + chat area.
+### 3. `src/contexts/LoaderContext.tsx` — Global loader state
 
-**Mobile layout:**
-- Track a `mobileView` state: `'list' | 'chat'`
-- When `mobileView === 'list'`: Show only the chat list (full width, no chat area)
-- When user taps a chat: Set `mobileView = 'chat'`, show only the chat conversation (full screen)
-- Chat header on mobile: Add a back arrow button (←) that sets `mobileView = 'list'` and clears selection
-- Show guest name + status badge in mobile chat header
-- Input area: sticky at bottom, full width, touch-friendly sizing
-- Remove the fixed `w-80` on chat list — use `w-full` on mobile, `w-80` on desktop
-- Remove the `gap-4` flex layout on mobile — use conditional rendering instead
+- React Context with `showLoader()` / `hideLoader()` functions
+- Internal counter (supports nested show/hide calls)
+- Renders `<GlobalLoader />` when count > 0
+- Wrap app in `<LoaderProvider>` in `App.tsx`
 
-### 3. `src/components/LiveChat.tsx` — Mobile visitor chat widget
+## Updated Files
 
-- Change chat window width from fixed `360px` to responsive: `w-[calc(100vw-1rem)] sm:w-[360px]` on mobile
-- Increase `maxHeight` on mobile to nearly full screen: `max-h-[90vh] sm:max-h-[520px]`
-- Make input area and send button touch-friendly (min-h-[44px] tap targets)
-- Position adjustments: `bottom-3 right-2 sm:bottom-6 sm:right-6`
+### 4. `src/App.tsx`
 
-### 4. `src/pages/admin/AdminDashboard.tsx` — Responsive stat cards
+- Wrap `AppContent` with `<LoaderProvider>`
+- Add initial page load: show loader until first render completes (useEffect with short delay)
 
-- Already uses `grid-cols-1 md:grid-cols-2 lg:grid-cols-4` — mostly fine
-- Reduce heading size on mobile: `text-xl md:text-2xl`
+### 5. `src/index.css`
 
-### 5. `src/pages/admin/VisitorAnalytics.tsx` — Responsive charts & tables
+- Add `@keyframes logo-pulse` and `@keyframes logo-glow` animations
+- Add `.animate-logo-pulse` and `.animate-logo-glow` utility classes
 
-- Wrap tables in `overflow-x-auto` containers
-- Make chart height responsive: shorter on mobile
-- Stack date filter inputs vertically on mobile
-- Make tabs scrollable on mobile if needed
+### 6. `src/layouts/AdminLayout.tsx`
 
-### 6. `src/pages/admin/ChatSettings.tsx` — Responsive forms
+- Show `<GlobalLoader />` while `useAuth()` is in `loading` state (replace current "Loading..." text)
 
-- Ensure all form inputs are `w-full` on mobile
-- Stack horizontal button groups vertically on mobile
+### 7. `src/layouts/ClientLayout.tsx`
 
-### 7. `src/pages/admin/SeoSettings.tsx` — Responsive forms
+- Same: show loader during auth loading
 
-- Same pattern: full-width inputs, stacked layouts on mobile
+### 8. Key pages using MiniLoader
 
-### 8. Other admin pages (ClientList, ProjectList, InvoiceList, etc.)
+- `src/pages/admin/AdminDashboard.tsx` — Show mini loader while dashboard data loads
+- `src/pages/AuthPage.tsx` — Button loader on form submit
+- `src/components/LiveChat.tsx` — Loader while chat initializes
 
-- Wrap all `<Table>` components in `<div className="overflow-x-auto">` for horizontal scroll on mobile
-- This is a lightweight fix that works for all table-based pages
+## Design
+
+```text
+┌─────────────────────────────┐
+│                             │
+│      (black overlay)        │
+│                             │
+│        Websiy.              │  ← pulsing scale + neon glow breathing
+│       Loading...            │  ← subtle muted text
+│                             │
+└─────────────────────────────┘
+```
+
+- Logo text: `text-2xl font-bold`, "Websiy" in white, "." in primary (#d5f244)
+- Glow: `text-shadow` and `box-shadow` cycling with neon color
+- Background: `bg-black/90 backdrop-blur-md`
 
 ## Technical Notes
 
-- Uses existing `useIsMobile()` hook from `src/hooks/use-mobile.tsx` (breakpoint: 768px)
-- No new dependencies needed
-- Mobile chat view transition: simple conditional render (no animation library needed), smooth feel via CSS transitions
-- The shadcn sidebar already supports mobile overlay mode via `SidebarProvider` — the `SidebarTrigger` hamburger works out of the box
-
-## Files Summary
-
-1. **Update** `src/layouts/AdminLayout.tsx` — Responsive padding
-2. **Update** `src/pages/admin/LiveChat.tsx` — WhatsApp-style mobile chat flow
-3. **Update** `src/components/LiveChat.tsx` — Full-width mobile chat widget
-4. **Update** `src/pages/admin/AdminDashboard.tsx` — Minor responsive tweaks
-5. **Update** `src/pages/admin/VisitorAnalytics.tsx` — Responsive charts/tables
-6. **Update** `src/pages/admin/ChatSettings.tsx` — Responsive forms
-7. **Update** `src/pages/admin/SeoSettings.tsx` — Responsive forms
-8. **Update** table-based admin pages — Add `overflow-x-auto` wrappers
+- Text-based logo (no image) — matches existing Navbar/Footer branding
+- Counter-based show/hide prevents premature hiding when multiple loaders overlap
+- Portal rendering ensures overlay sits above everything including modals
+- MiniLoader is a simple standalone component, not tied to context
 
