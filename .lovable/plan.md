@@ -1,108 +1,194 @@
 
 
-# Agency Financial System Upgrade
+# Frontend CMS Control System for Websiy Agency
 
 ## Overview
 
-Add project cancellation with refunds, expense management, and a unified accounting ledger to the Agency Management System. This requires database schema changes, new pages, and updates to existing components.
+Create a database-driven CMS that lets admin manage all homepage content from the admin panel. All hardcoded content in frontend components will be replaced with dynamic data fetched from Supabase.
 
-## Database Changes
+## Database Changes (1 Migration)
 
-### 1. Extend `project_status` enum
-Add `cancelled` and `refunded` values.
+### New Tables
 
-### 2. Extend `invoice_status` enum
-Add `refunded` and `partial_refund` values.
+**`site_content`** — Key-value store for section content (hero, about, CTA, contact info, footer)
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid PK | |
+| section | text | e.g. 'hero', 'about', 'cta', 'contact', 'footer' |
+| content | jsonb | Section-specific JSON blob |
+| updated_at | timestamptz | auto-updated |
 
-### 3. New table: `expenses`
-| Column | Type | Default |
-|--------|------|---------|
-| id | uuid PK | gen_random_uuid() |
-| title | text | required |
-| amount | numeric | 0 |
-| category | text | 'other' |
-| notes | text | '' |
-| expense_date | date | now() |
-| created_at | timestamptz | now() |
+RLS: Admin ALL, anon/authenticated SELECT.
 
-RLS: admin-only ALL.
+**`site_tech_stack`** — Tech stack items
+| Column | Type |
+|--------|------|
+| id | uuid PK |
+| name | text |
+| icon_url | text (uploaded PNG) |
+| sort_order | int |
 
-### 4. New table: `refunds`
-| Column | Type | Default |
-|--------|------|---------|
-| id | uuid PK | gen_random_uuid() |
-| invoice_id | uuid FK -> invoices | required |
-| project_id | uuid FK -> projects | required |
-| amount | numeric | 0 |
-| refund_type | text | 'full' (full/partial) |
-| reason | text | '' |
-| refunded_by | uuid | auth.uid() |
-| created_at | timestamptz | now() |
+RLS: Admin ALL, public SELECT.
 
-RLS: admin-only ALL; clients can view own (via invoice_id -> invoices.client_id).
+**`site_portfolio`** — Portfolio projects
+| Column | Type |
+|--------|------|
+| id | uuid PK |
+| title | text |
+| category | text |
+| image_url | text |
+| project_link | text |
+| sort_order | int |
 
-### 5. Add columns to `projects`
-- `cancel_reason` text default ''
-- `cancelled_by` text default '' (stores 'admin' or 'client')
-- `cancelled_at` timestamptz nullable
+RLS: Admin ALL, public SELECT.
 
-### 6. New view: `transaction_ledger` (or computed client-side)
-Union of verified payments (income +), refunds (-), and expenses (-) with type, amount, reference, and date.
+**`site_testimonials`** — Testimonials
+| Column | Type |
+|--------|------|
+| id | uuid PK |
+| client_name | text |
+| role | text |
+| feedback | text |
+| rating | int (1-5) |
+| avatar_url | text |
+| sort_order | int |
+
+RLS: Admin ALL, public SELECT.
+
+**`contact_messages`** — Form submissions
+| Column | Type |
+|--------|------|
+| id | uuid PK |
+| name | text |
+| email | text |
+| message | text |
+| is_read | boolean default false |
+| created_at | timestamptz |
+
+RLS: anon INSERT, admin ALL.
+
+**`site_footer_links`** — Footer menu items
+| Column | Type |
+|--------|------|
+| id | uuid PK |
+| label | text |
+| url | text |
+| sort_order | int |
+
+RLS: Admin ALL, public SELECT.
+
+### Storage Bucket
+- Create **`site-assets`** (public) for tech stack icons, portfolio images, testimonial avatars.
+
+### `site_content` JSON structure per section:
+
+**hero:**
+```json
+{
+  "headline": "We Build Powerful",
+  "headline_line2": "Websites &",
+  "highlight_word": "Software",
+  "subtext": "Expert WordPress & Laravel...",
+  "badge_text": "Premium Web & Software Agency",
+  "button1_text": "Get Started",
+  "button1_link": "#contact",
+  "button2_text": "Book a Call",
+  "whatsapp_number": "8801XXXXXXXXX"
+}
+```
+
+**about:**
+```json
+{
+  "title": "Building the future of web",
+  "description": "Websiy Agency is a Bangladesh-based...",
+  "stats": [
+    { "value": "50+", "label": "Projects" },
+    { "value": "30+", "label": "Clients" },
+    { "value": "99%", "label": "Satisfaction" },
+    { "value": "3+", "label": "Years" }
+  ]
+}
+```
+
+**contact:**
+```json
+{
+  "phone": "+880...",
+  "address": "...",
+  "facebook_link": "https://facebook.com/..."
+}
+```
+
+**cta:**
+```json
+{
+  "title": "Ready to Build Your",
+  "highlight": "Next Project?",
+  "description": "Let's turn your idea...",
+  "button_text": "Let's Talk"
+}
+```
 
 ## Frontend Changes
 
-### 1. Update `StatusBadge.tsx`
-Add `cancelled`, `refunded`, `partial_refund` status styles (red/orange tones).
+### 1. Create shared hook: `src/hooks/useSiteContent.ts`
+- Custom hook to fetch from `site_content` by section key
+- Returns data + loading state
+- Used by all homepage components
 
-### 2. Update `ProjectList.tsx` (Admin)
-- Add `cancelled` to status dropdown in edit dialog
-- Add "Cancel Project" button per row (opens dialog with reason field)
-- On cancel: update project status to `cancelled`, set cancel fields
-- Add "Refund" button (visible when project has payments and is cancelled)
-- Refund dialog: show paid amount, choose full/partial, enter amount, confirm
-- On refund: insert into `refunds`, update invoice status to `refunded`/`partial_refund`, update project status to `refunded` if full
+### 2. Update Homepage Components (7 files)
+Each component fetches its data dynamically, falling back to current hardcoded values while loading:
 
-### 3. Update `ProjectDetail.tsx` (Client)
-- Show cancelled/refunded status with reason and date
-- Hide "Make Payment" button for cancelled/refunded projects
-- Show refund info if applicable
+- **Hero.tsx** — Fetch `hero` section. "Book a Call" links to `wa.me/{whatsapp_number}`. Hover text color set to black.
+- **TechStack.tsx** — Fetch from `site_tech_stack` table. Show uploaded PNG icons via `<img>` instead of emojis.
+- **Portfolio.tsx** — Fetch from `site_portfolio` table. Show uploaded images. "View Project" links to `project_link`.
+- **About.tsx** — Fetch `about` section content + stats.
+- **Testimonials.tsx** — Fetch from `site_testimonials`. Show avatar images, dynamic star ratings.
+- **Contact.tsx** — Fetch `contact` section for phone/address/facebook. Form submits to `contact_messages` table. WhatsApp fab uses admin-configured number.
+- **Footer.tsx** — Fetch from `site_footer_links`. Include "Tracking Page" link to `/track` by default.
+- **CTA.tsx** — Fetch `cta` section content.
 
-### 4. Create `src/pages/admin/ExpenseManagement.tsx`
-- Table of expenses with add/edit/delete
-- Fields: title, amount, category (dropdown: Hosting, Ads, Tools, Salary, Office, Other), date, notes
-- Filter by category and date range
+### 3. Admin Panel: Create `src/pages/admin/WebsiteSettings.tsx`
+Tabbed interface with sections:
 
-### 5. Rewrite `AccountingDashboard.tsx`
-- Summary cards: Total Income (green), Total Expenses (red), Total Refunds (red), Net Balance
-- Compute from: verified payments (income), expenses table (expenses), refunds table (refunds)
-- Transaction history table below: unified ledger showing all entries sorted by date
-  - Type badge (Income green, Expense red, Refund orange)
-  - Amount with +/- prefix
-  - Reference (project title or expense title)
-  - Date
+- **Hero** — Edit headline, highlight word, subtext, badge, button texts/links, WhatsApp number
+- **About** — Edit title, description, 4 stat cards (value + label)
+- **Tech Stack** — CRUD table with icon upload, name, sort order
+- **Portfolio** — CRUD table with image upload, title, category, link
+- **Testimonials** — CRUD table with avatar upload, name, role, feedback, rating
+- **Contact Info** — Phone, address, Facebook link
+- **Contact Messages** — Read-only table of submitted messages with read/unread status
+- **CTA** — Edit title, highlight, description, button text
+- **Footer Links** — CRUD table of menu items (label + URL)
 
-### 6. Update `AdminSidebar.tsx`
-- Add "Expenses" nav item with Receipt icon, route `/admin/expenses`
+### 4. Update AdminSidebar.tsx
+- Add "Website" nav item with `Globe` icon → `/admin/website`
 
-### 7. Update `App.tsx`
-- Add routes: `/admin/expenses` -> ExpenseManagement
+### 5. Update App.tsx
+- Add route: `/admin/website` → `WebsiteSettings`
 
-## Files Created/Modified
+## Files Summary
 
-1. **Migration SQL** — extend enums, create `expenses` and `refunds` tables, add cancel columns to projects
-2. **Update** `src/components/dashboard/StatusBadge.tsx` — add cancelled/refunded styles
-3. **Update** `src/pages/admin/ProjectList.tsx` — cancel + refund functionality
-4. **Update** `src/pages/client/ProjectDetail.tsx` — show cancel/refund status
-5. **Create** `src/pages/admin/ExpenseManagement.tsx` — expense CRUD
-6. **Rewrite** `src/pages/admin/AccountingDashboard.tsx` — full accounting with ledger
-7. **Update** `src/components/dashboard/AdminSidebar.tsx` — add Expenses nav
-8. **Update** `src/App.tsx` — add expenses route
-9. **Update** `src/integrations/supabase/types.ts` — auto-updated after migration
+1. **Migration SQL** — 6 new tables + storage bucket + seed default data
+2. **Create** `src/hooks/useSiteContent.ts`
+3. **Update** `src/components/Hero.tsx`
+4. **Update** `src/components/TechStack.tsx`
+5. **Update** `src/components/Portfolio.tsx`
+6. **Update** `src/components/About.tsx`
+7. **Update** `src/components/Testimonials.tsx`
+8. **Update** `src/components/Contact.tsx`
+9. **Update** `src/components/CTA.tsx`
+10. **Update** `src/components/Footer.tsx`
+11. **Create** `src/pages/admin/WebsiteSettings.tsx`
+12. **Update** `src/components/dashboard/AdminSidebar.tsx`
+13. **Update** `src/App.tsx`
 
 ## Technical Notes
 
-- Net Balance = SUM(verified payments) - SUM(refunds) - SUM(expenses), computed client-side from three queries
-- Transaction ledger is a client-side union of three data sources, sorted by date descending
-- Refund processing does NOT trigger the existing `recalc_paid_amount` trigger — refunds are tracked separately to preserve the audit trail of what was actually paid vs refunded
-- The `cancelled` project status prevents further payments via existing milestone logic checks
+- All components use fallback hardcoded defaults so the site works even before admin seeds data
+- Migration includes INSERT statements to seed current content as initial data
+- Image uploads use the `site-assets` public storage bucket
+- `site_content` uses upsert (one row per section) for simple key-value updates
+- Contact form INSERT uses anon role — no auth required for visitors
 
