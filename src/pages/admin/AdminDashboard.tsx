@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, FolderKanban, DollarSign, Clock } from 'lucide-react';
+import MiniLoader from '@/components/MiniLoader';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({ clients: 0, projects: 0, revenue: 0, pending: 0 });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
