@@ -1,6 +1,7 @@
 import { Outlet, Navigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/dashboard/AdminSidebar';
+import { NotificationBell } from '@/components/dashboard/NotificationBell';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function AdminLayout() {
@@ -18,6 +19,9 @@ export default function AdminLayout() {
           <header className="h-14 flex items-center border-b border-border/50 px-4 bg-card/50">
             <SidebarTrigger className="mr-4" />
             <span className="text-sm text-muted-foreground">Admin Panel</span>
+            <div className="ml-auto">
+              <NotificationBell />
+            </div>
           </header>
           <main className="flex-1 p-6 overflow-auto">
             <Outlet />
