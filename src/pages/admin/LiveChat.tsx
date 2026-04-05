@@ -18,6 +18,7 @@ type Chat = {
   status: string;
   created_at: string;
   updated_at: string;
+  department_id: string | null;
 };
 
 type ChatMessage = {
