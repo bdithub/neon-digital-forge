@@ -66,6 +66,9 @@ const Navbar = () => {
                 {link.label}
               </a>
             ))}
+            <Link to="/login" onClick={() => setIsOpen(false)}>
+              <Button variant="outline" className="w-full rounded-full text-sm"><LogIn className="mr-1 h-3 w-3" /> Login</Button>
+            </Link>
             <a href="#contact" onClick={() => setIsOpen(false)}>
               <Button className="mt-2 w-full rounded-full text-sm">Get Started</Button>
             </a>
