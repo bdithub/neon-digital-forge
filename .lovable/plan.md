@@ -1,124 +1,98 @@
 
 
-# Chat Settings Panel — Admin Dashboard
+# SEO Settings, Tracking Integrations & Visitor Analytics Dashboard
 
 ## Overview
 
-Add a comprehensive "Chat Settings" page at `/admin/chat-settings` where admin can configure the live chat system: pre-chat form fields, departments, auto messages, behavior, notifications, shortcuts, and UI appearance. Settings stored in a new `chat_settings` table (single JSON row) and `chat_departments` table.
+Add admin-controlled SEO settings, Google Analytics/Facebook Pixel integration, and a visitor analytics dashboard with real-time tracking. Uses existing `site_content` table for SEO/tracking config and a new `site_visits` table for analytics.
 
 ## Database Changes (1 Migration)
 
-### New Tables
+### New Table
 
-**`chat_settings`** — Single-row config store
-| Column | Type | Notes |
-|--------|------|-------|
-| id | uuid PK | Single row |
-| prechat_enabled | boolean | Default true |
-| prechat_fields | jsonb | Array of field configs (label, type, placeholder, required, order) |
-| departments_enabled | boolean | Default false |
-| welcome_message | text | Auto greeting |
-| auto_reply | text | Auto reply when admin unavailable |
-| chat_enabled | boolean | Default true |
-| offline_message | text | Shown when chat disabled |
-| auto_close_minutes | integer | 0 = disabled |
-| browser_notifications | boolean | Default true |
-| sound_notifications | boolean | Default true |
-| button_text | text | FAB label |
-| button_position | text | 'right' or 'left' |
-| theme_color | text | Default '#d5f244' |
-
-RLS: Admin ALL, anon/authenticated SELECT.
-
-**`chat_departments`** — Department list
+**`site_visits`** — Visitor tracking
 | Column | Type | Notes |
 |--------|------|-------|
 | id | uuid PK | |
-| name | text | e.g. Sales, Support |
-| sort_order | integer | Default 0 |
+| page_path | text | e.g. "/" |
+| referrer | text | Traffic source URL |
+| source | text | "direct", "google", "facebook", "referral" |
+| device | text | "mobile" or "desktop" |
+| browser | text | e.g. "Chrome" |
+| ip_address | text | |
+| country | text | Optional, derived later |
+| session_id | text | Random ID per browser session |
+| created_at | timestamptz | Default now() |
 
-RLS: Admin ALL, anon SELECT.
+RLS: Anon INSERT (for tracking), Admin SELECT/ALL.
 
-### Modify `chats` table
-- Add column `department_id` (uuid, nullable, FK → chat_departments)
+Enable Realtime on `site_visits` for live visitor count.
 
-### Seed default settings
-Insert one default row into `chat_settings` with sensible defaults and default prechat_fields JSON:
-```json
-[
-  {"id":"name","label":"Name","type":"text","placeholder":"Your name","required":true,"order":0},
-  {"id":"email","label":"Email","type":"email","placeholder":"Your email","required":true,"order":1},
-  {"id":"phone","label":"Phone","type":"number","placeholder":"Phone number","required":false,"order":2},
-  {"id":"service_type","label":"Service Type","type":"dropdown","placeholder":"Select service","required":true,"order":3,"options":["Website","Software","Automation","Other"]},
-  {"id":"message","label":"Message","type":"textarea","placeholder":"How can we help?","required":false,"order":4}
-]
-```
+No new tables needed for SEO — store all SEO config as JSON in existing `site_content` table under sections like `"seo_global"`, `"seo_tracking"`, `"seo_branding"`.
 
 ## New Files
 
-### 1. `src/pages/admin/ChatSettings.tsx`
+### 1. `src/pages/admin/SeoSettings.tsx`
 
-Tabbed settings page with sections:
+Tabbed admin page with:
 
-- **Pre-Chat Form**: Toggle enable/disable. List of fields with inline editing (label, type, placeholder, required toggle, reorder via up/down buttons). Add/remove fields.
-- **Departments**: CRUD list. Enable/disable department dropdown in pre-chat form.
-- **Auto Messages**: Welcome message and auto-reply textareas.
-- **Behavior**: Chat enable/disable toggle, offline message, auto-close minutes input.
-- **Notifications**: Browser and sound notification toggles.
-- **Quick Replies**: Existing shortcode management (moved from LiveChat admin page or duplicated).
-- **Appearance**: Button text, position (left/right radio), theme color input.
+- **General SEO**: Meta title, description, keywords, author name
+- **Open Graph**: OG title, description, OG image upload (to `site-assets` bucket)
+- **Branding**: Favicon upload, logo upload, social share image upload
+- **Tracking**: Google Analytics ID/script field, Facebook Pixel ID field
+- All saved to `site_content` table via upsert (reuses existing `useUpsertContent` pattern from WebsiteSettings)
 
-All settings fetched via `useQuery` from `chat_settings` table, saved via UPDATE on change/save button.
+### 2. `src/pages/admin/AnalyticsDashboard.tsx`
 
-### 2. `src/hooks/useChatSettings.ts`
+Dashboard showing:
 
-Shared hook that fetches `chat_settings` row + `chat_departments`. Used by both the admin settings page and the visitor `LiveChat.tsx` widget to dynamically render the correct form fields and behavior.
+- **Stat Cards**: Total visitors (lifetime), today, this week, this month, this year, live visitors count
+- **Charts**: Line graph (daily/weekly/monthly toggle) using Recharts (already installed via chart.tsx)
+- **Visitor Table**: Recent visits with page, device, browser, source, time — filterable by date range
+- **Live Visitors**: Real-time count via Supabase channel subscription on `site_visits` INSERT events + count of visits in last 5 minutes
+- **Traffic Sources**: Pie/bar chart showing direct/google/facebook/referral breakdown
+
+### 3. `src/components/SeoHead.tsx`
+
+Component that fetches SEO settings from `site_content` and dynamically updates `document.title` and meta tags via `useEffect`. Also injects GA/FB Pixel scripts into `<head>` if configured.
+
+### 4. `src/hooks/useVisitorTracking.ts`
+
+Hook used in `App.tsx` or `Index.tsx` that:
+- On page load, sends a POST to `site_visits` with page path, referrer, device (from `navigator.userAgent`), browser, session ID (from `sessionStorage`)
+- Derives `source` from referrer URL (google.com → "google", facebook.com → "facebook", empty → "direct", else → "referral")
+- Runs once per page navigation, debounced per session
 
 ## Updated Files
 
-### 3. `src/components/LiveChat.tsx`
+### 5. `src/App.tsx`
+- Add routes: `/admin/seo-settings`, `/admin/analytics`
+- Import and render `<SeoHead />` and `useVisitorTracking()` at app level (outside admin routes)
 
-- Import `useChatSettings` hook
-- If `chat_enabled` is false, show nothing (or offline message on FAB click)
-- Dynamically render pre-chat form fields from `prechat_fields` JSON (instead of hardcoded fields)
-- If `departments_enabled`, add department dropdown from `chat_departments`
-- Apply `button_position` (left/right), `theme_color`, `button_text` from settings
-- Show `welcome_message` as first system message when chat starts
-- Store selected `department_id` in the `chats` row on creation
-
-### 4. `src/pages/admin/LiveChat.tsx`
-
-- Remove the quick replies management section (moved to Chat Settings)
-- Keep the shortcode suggestion/autocomplete in chat input (reads from same `chat_quick_replies` table)
-- Show department badge on each chat in the list
-
-### 5. `src/components/dashboard/AdminSidebar.tsx`
-
-- Add "Chat Settings" nav item with Settings icon → `/admin/chat-settings`
-
-### 6. `src/App.tsx`
-
-- Add route `/admin/chat-settings` → ChatSettings component
+### 6. `src/components/dashboard/AdminSidebar.tsx`
+- Add "SEO Settings" nav item (Search icon) → `/admin/seo-settings`
+- Add "Analytics" nav item (BarChart3 or Activity icon) → `/admin/analytics`
 
 ### 7. `src/integrations/supabase/types.ts`
-
-- Will be auto-updated after migration
+- Auto-updated after migration
 
 ## Technical Notes
 
-- Pre-chat field builder uses a simple array of objects in JSONB — no separate table needed for dynamic fields
-- Field reordering uses up/down buttons (no drag-and-drop library to keep it simple)
-- Department assignment to specific admins is deferred (would require a junction table + admin user list) — for now departments are tags on chats that admin can filter by
-- `chat_settings` is always a single row; queries use `.single()` or `.limit(1)`
-- The visitor widget fetches settings with the anon role (SELECT policy allows it)
+- SEO meta tags injected via `document.querySelector('meta[name="..."]')?.setAttribute('content', ...)` in a useEffect — no SSR needed since this is a SPA
+- GA script injection: create `<script>` element with `async src="https://www.googletagmanager.com/gtag/js?id=GA_ID"` + inline gtag config script
+- FB Pixel: inject standard `fbq('init', PIXEL_ID)` script into head, noscript img fallback into body
+- Live visitor count: query `SELECT count(DISTINCT session_id) FROM site_visits WHERE created_at > now() - interval '5 minutes'` with real-time subscription to refresh
+- Charts use existing `ChartContainer` from `src/components/ui/chart.tsx` with Recharts `LineChart`, `PieChart`
+- Device detection: simple regex on `navigator.userAgent` for mobile/desktop
+- Session ID: `sessionStorage.getItem('visit_sid') || crypto.randomUUID()` — persists per tab session
 
 ## Files Summary
 
-1. **Migration SQL** — `chat_settings` table, `chat_departments` table, add `department_id` to `chats`, seed defaults
-2. **Create** `src/hooks/useChatSettings.ts`
-3. **Create** `src/pages/admin/ChatSettings.tsx`
-4. **Update** `src/components/LiveChat.tsx` — Dynamic form fields, departments, behavior settings
-5. **Update** `src/pages/admin/LiveChat.tsx` — Remove quick reply management, add department badges
-6. **Update** `src/components/dashboard/AdminSidebar.tsx` — Add Chat Settings nav
-7. **Update** `src/App.tsx` — Add route
+1. **Migration** — `site_visits` table with RLS + realtime
+2. **Create** `src/components/SeoHead.tsx` — Dynamic meta tags + tracking script injection
+3. **Create** `src/hooks/useVisitorTracking.ts` — Client-side visit logging
+4. **Create** `src/pages/admin/SeoSettings.tsx` — SEO/branding/tracking admin panel
+5. **Create** `src/pages/admin/AnalyticsDashboard.tsx` — Visitor analytics dashboard with charts
+6. **Update** `src/App.tsx` — Routes + SeoHead + tracking hook
+7. **Update** `src/components/dashboard/AdminSidebar.tsx` — Nav items
 
