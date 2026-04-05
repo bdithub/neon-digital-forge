@@ -66,6 +66,7 @@ const App = () => (
 
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <LiveChat />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

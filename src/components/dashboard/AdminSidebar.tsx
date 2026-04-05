@@ -26,6 +26,7 @@ const items = [
   { title: 'Accounting', url: '/admin/accounting', icon: BarChart3 },
   { title: 'Payment Settings', url: '/admin/payment-settings', icon: Settings },
   { title: 'Website', url: '/admin/website', icon: Globe },
+  { title: 'Live Chat', url: '/admin/live-chat', icon: MessageSquare },
 ];
 
 export function AdminSidebar() {
