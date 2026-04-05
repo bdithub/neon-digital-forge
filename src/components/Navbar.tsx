@@ -31,6 +31,11 @@ const Navbar = () => {
               {link.label}
             </a>
           ))}
+          <Link to="/login">
+            <Button size="sm" variant="outline" className="rounded-full px-5 text-xs font-medium mr-2">
+              <LogIn className="mr-1 h-3 w-3" /> Login
+            </Button>
+          </Link>
           <a href="#contact">
             <Button size="sm" className="rounded-full px-5 text-xs font-medium">
               Get Started
