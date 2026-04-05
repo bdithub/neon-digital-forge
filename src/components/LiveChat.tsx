@@ -45,7 +45,7 @@ const LiveChat = () => {
 
   const themeColor = settings?.theme_color || '#d5f244';
   const buttonPosition = settings?.button_position || 'right';
-  const positionClass = buttonPosition === 'left' ? 'left-6' : 'right-6';
+  const positionClass = buttonPosition === 'left' ? 'left-3 sm:left-6' : 'right-3 sm:right-6';
 
   // Restore session
   useEffect(() => {
@@ -159,7 +159,6 @@ const LiveChat = () => {
     localStorage.setItem(CHAT_ID_KEY, data.id);
     localStorage.setItem(CHAT_STATUS_KEY, 'active');
 
-    // Send welcome message as system
     if (settings?.welcome_message) {
       await supabase.from('chat_messages').insert({ chat_id: data.id, sender: 'admin', message: settings.welcome_message });
     }
@@ -204,11 +203,10 @@ const LiveChat = () => {
 
   if (isAdminOrClient) return null;
   if (settings && !settings.chat_enabled) {
-    // Show offline FAB
     return (
       <button
         onClick={() => toast.info(settings.offline_message)}
-        className={`fixed bottom-6 ${positionClass} z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110`}
+        className={`fixed bottom-3 sm:bottom-6 ${positionClass} z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110`}
         style={{ background: themeColor, color: '#000' }}
         aria-label="Chat offline"
       >
@@ -221,7 +219,7 @@ const LiveChat = () => {
     return (
       <button
         onClick={() => setState(settings?.prechat_enabled !== false ? 'form' : 'chat')}
-        className={`fixed bottom-6 ${positionClass} z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110`}
+        className={`fixed bottom-3 sm:bottom-6 ${positionClass} z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110`}
         style={{ background: themeColor, color: '#000' }}
         aria-label="Open Live Chat"
       >
@@ -232,7 +230,7 @@ const LiveChat = () => {
 
   if (state === 'minimized') {
     return (
-      <div className={`fixed bottom-6 ${positionClass} z-50`}>
+      <div className={`fixed bottom-3 sm:bottom-6 ${positionClass} z-50`}>
         {previewMessage && (
           <div className="absolute bottom-16 right-0 w-64 rounded-xl p-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-300"
             style={{ background: '#111', border: `1px solid ${themeColor}`, color: '#fff' }}>
@@ -257,8 +255,8 @@ const LiveChat = () => {
   const prechatFields = (settings?.prechat_fields || []).sort((a, b) => a.order - b.order);
 
   return (
-    <div className={`fixed bottom-6 ${positionClass} z-50 flex flex-col rounded-2xl shadow-2xl overflow-hidden`}
-      style={{ width: '360px', maxHeight: '520px', background: '#111', border: '1px solid #333' }}>
+    <div className={`fixed bottom-3 sm:bottom-6 ${positionClass} z-50 flex flex-col rounded-2xl shadow-2xl overflow-hidden w-[calc(100vw-1.5rem)] sm:w-[360px] max-h-[90vh] sm:max-h-[520px]`}
+      style={{ background: '#111', border: '1px solid #333' }}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3" style={{ background: '#000', borderBottom: '1px solid #333' }}>
         <div className="flex items-center gap-2">
@@ -286,7 +284,7 @@ const LiveChat = () => {
               return (
                 <select key={field.id} value={formData[field.id] || ''}
                   onChange={e => setFormData(p => ({ ...p, [field.id]: e.target.value }))}
-                  className="w-full rounded-md border border-gray-700 bg-black/50 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-md border border-gray-700 bg-black/50 px-3 py-2 text-sm text-white min-h-[44px]"
                   required={field.required}>
                   <option value="">{field.placeholder}</option>
                   {(field.options || []).map(opt => <option key={opt} value={opt}>{opt}</option>)}
@@ -305,30 +303,30 @@ const LiveChat = () => {
               <Input key={field.id} type={field.type} placeholder={`${field.placeholder}${field.required ? ' *' : ''}`}
                 value={formData[field.id] || ''}
                 onChange={e => setFormData(p => ({ ...p, [field.id]: e.target.value }))}
-                className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
+                className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500 min-h-[44px]"
                 maxLength={255} required={field.required} />
             );
           })}
           {settings?.departments_enabled && departments.length > 0 && (
             <select value={selectedDepartment}
               onChange={e => setSelectedDepartment(e.target.value)}
-              className="w-full rounded-md border border-gray-700 bg-black/50 px-3 py-2 text-sm text-white">
+              className="w-full rounded-md border border-gray-700 bg-black/50 px-3 py-2 text-sm text-white min-h-[44px]">
               <option value="">Choose Department</option>
               {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           )}
-          <Button type="submit" disabled={submittingForm} className="w-full text-sm font-medium"
+          <Button type="submit" disabled={submittingForm} className="w-full text-sm font-medium min-h-[44px]"
             style={{ background: themeColor, color: '#000' }}>
             {submittingForm ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Start Chat'}
           </Button>
         </form>
       ) : (
         <>
-          <div className="flex-1 overflow-auto p-3 space-y-2" style={{ maxHeight: '360px', minHeight: '200px' }}>
+          <div className="flex-1 overflow-auto p-3 space-y-2" style={{ minHeight: '200px' }}>
             {messages.length === 0 && <p className="text-xs text-gray-500 text-center mt-8">No messages yet. Say hello!</p>}
             {messages.map(msg => (
               <div key={msg.id} className={`flex ${msg.sender === 'guest' ? 'justify-end' : 'justify-start'}`}>
-                <div className="max-w-[75%] rounded-xl px-3 py-2 text-sm"
+                <div className="max-w-[80%] sm:max-w-[75%] rounded-xl px-3 py-2 text-sm"
                   style={{ background: msg.sender === 'guest' ? themeColor : '#222', color: msg.sender === 'guest' ? '#000' : '#fff' }}>
                   <p className="break-words whitespace-pre-wrap">{msg.message}</p>
                   <p className="text-[10px] mt-1 opacity-60">{timeAgo(msg.created_at)}</p>
@@ -346,10 +344,10 @@ const LiveChat = () => {
             <Input ref={inputRef} value={input}
               onChange={e => { setInput(e.target.value); sendTyping(); }}
               onKeyDown={handleKeyDown} placeholder="Type a message..."
-              className="flex-1 bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
+              className="flex-1 bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500 min-h-[44px]"
               maxLength={1000} autoFocus />
             <button onClick={sendMessage} disabled={sending || !input.trim()}
-              className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors disabled:opacity-40"
+              className="flex h-11 w-11 items-center justify-center rounded-lg transition-colors disabled:opacity-40"
               style={{ background: themeColor, color: '#000' }}>
               <Send className="h-4 w-4" />
             </button>

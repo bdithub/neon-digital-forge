@@ -198,15 +198,15 @@ export default function SeoSettings() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">SEO Settings</h1>
-        <p className="text-muted-foreground">Manage SEO, branding, and tracking integrations</p>
+        <h1 className="text-xl md:text-2xl font-bold text-foreground">SEO Settings</h1>
+        <p className="text-muted-foreground text-sm">Manage SEO, branding, and tracking integrations</p>
       </div>
       <Tabs defaultValue="general" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="general">General SEO</TabsTrigger>
-          <TabsTrigger value="og">Open Graph</TabsTrigger>
-          <TabsTrigger value="branding">Branding</TabsTrigger>
-          <TabsTrigger value="tracking">Tracking</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsTrigger value="general" className="text-xs sm:text-sm">General SEO</TabsTrigger>
+          <TabsTrigger value="og" className="text-xs sm:text-sm">Open Graph</TabsTrigger>
+          <TabsTrigger value="branding" className="text-xs sm:text-sm">Branding</TabsTrigger>
+          <TabsTrigger value="tracking" className="text-xs sm:text-sm">Tracking</TabsTrigger>
         </TabsList>
         <TabsContent value="general"><GeneralSeoTab /></TabsContent>
         <TabsContent value="og"><OpenGraphTab /></TabsContent>

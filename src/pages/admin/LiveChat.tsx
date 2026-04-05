@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { MessageSquare, Send, X, Volume2 } from 'lucide-react';
+import { MessageSquare, Send, X, Volume2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useChatSettings } from '@/hooks/useChatSettings';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 
 type Chat = {
@@ -75,6 +76,8 @@ const timeAgo = (ts: string) => {
 export default function AdminLiveChat() {
   const queryClient = useQueryClient();
   const { departments } = useChatSettings();
+  const isMobile = useIsMobile();
+  const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -204,8 +207,21 @@ export default function AdminLiveChat() {
   const closeChat = async (chatId: string) => {
     await supabase.from('chats').update({ status: 'closed' } as any).eq('id', chatId);
     queryClient.invalidateQueries({ queryKey: ['admin-chats'] });
-    if (selectedChatId === chatId) setSelectedChatId(null);
+    if (selectedChatId === chatId) {
+      setSelectedChatId(null);
+      if (isMobile) setMobileView('list');
+    }
     toast.success('Chat closed');
+  };
+
+  const selectChat = (chatId: string) => {
+    setSelectedChatId(chatId);
+    if (isMobile) setMobileView('chat');
+  };
+
+  const handleBack = () => {
+    setMobileView('list');
+    setSelectedChatId(null);
   };
 
   const selectedChat = chats.find(c => c.id === selectedChatId);
@@ -230,142 +246,161 @@ export default function AdminLiveChat() {
     if (chats.length) fetchUnread();
   }, [chats, messages]);
 
-  return (
-    <div className="flex h-[calc(100vh-5rem)] gap-4">
-      {/* Chat List */}
-      <div className="w-80 flex flex-col border border-border/50 rounded-xl bg-card overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b border-border/50">
-          <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 text-primary" /> Live Chats
-          </h2>
-          <button onClick={() => setSoundEnabled(!soundEnabled)} className="p-1.5 rounded hover:bg-muted/50 transition-colors" title="Toggle sound">
-            <Volume2 className={`h-3.5 w-3.5 ${soundEnabled ? 'text-primary' : 'text-muted-foreground'}`} />
-          </button>
-        </div>
+  const showList = !isMobile || mobileView === 'list';
+  const showChat = !isMobile || mobileView === 'chat';
 
-        <ScrollArea className="flex-1">
-          {activeChats.length > 0 && (
-            <div className="p-2">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1">Active</p>
-              {activeChats.map(chat => {
-                const deptName = getDeptName(chat.department_id);
-                return (
-                  <button key={chat.id} onClick={() => setSelectedChatId(chat.id)}
-                    className={`w-full text-left p-3 rounded-lg mb-1 transition-colors ${selectedChatId === chat.id ? 'bg-primary/10 border border-primary/30' : 'hover:bg-muted/50'}`}>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-foreground truncate">{chat.guest_name || 'Guest'}</span>
-                      {unreadCounts[chat.id] && (
-                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full text-[10px] font-bold bg-primary text-primary-foreground px-1">
-                          {unreadCounts[chat.id]}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground truncate">{chat.guest_email}</p>
-                    <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      <Badge variant="outline" className="text-[10px] px-1.5 py-0">{chat.service_type}</Badge>
-                      {deptName && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{deptName}</Badge>}
-                      <span className="text-[10px] text-muted-foreground">{timeAgo(chat.created_at)}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {closedChats.length > 0 && (
-            <div className="p-2 border-t border-border/50">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1">Closed</p>
-              {closedChats.map(chat => (
-                <button key={chat.id} onClick={() => setSelectedChatId(chat.id)}
-                  className={`w-full text-left p-3 rounded-lg mb-1 transition-colors opacity-60 ${selectedChatId === chat.id ? 'bg-primary/10' : 'hover:bg-muted/50'}`}>
-                  <span className="text-sm text-foreground truncate block">{chat.guest_name || 'Guest'}</span>
-                  <span className="text-[10px] text-muted-foreground">{timeAgo(chat.created_at)}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {chats.length === 0 && <p className="text-sm text-muted-foreground text-center p-8">No chats yet</p>}
-        </ScrollArea>
+  // Chat list component
+  const chatList = (
+    <div className={`${isMobile ? 'w-full' : 'w-80'} flex flex-col border border-border/50 rounded-xl bg-card overflow-hidden`}>
+      <div className="flex items-center justify-between p-4 border-b border-border/50">
+        <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+          <MessageSquare className="h-4 w-4 text-primary" /> Live Chats
+        </h2>
+        <button onClick={() => setSoundEnabled(!soundEnabled)} className="p-1.5 rounded hover:bg-muted/50 transition-colors" title="Toggle sound">
+          <Volume2 className={`h-3.5 w-3.5 ${soundEnabled ? 'text-primary' : 'text-muted-foreground'}`} />
+        </button>
       </div>
 
-      {/* Chat Area */}
-      <div className="flex-1 flex flex-col border border-border/50 rounded-xl bg-card overflow-hidden">
-        {selectedChat ? (
-          <>
-            <div className="flex items-center justify-between p-4 border-b border-border/50">
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">{selectedChat.guest_name}</h3>
-                <p className="text-xs text-muted-foreground">{selectedChat.guest_email} • {selectedChat.guest_phone || 'No phone'}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="text-xs">{selectedChat.service_type}</Badge>
-                {getDeptName(selectedChat.department_id) && (
-                  <Badge variant="secondary" className="text-xs">{getDeptName(selectedChat.department_id)}</Badge>
-                )}
-                {selectedChat.status === 'active' && (
-                  <Button variant="outline" size="sm" className="text-xs" onClick={() => closeChat(selectedChat.id)}>Close Chat</Button>
-                )}
-              </div>
-            </div>
-
-            <ScrollArea className="flex-1 p-4">
-              <div className="space-y-2">
-                {messages.map(msg => (
-                  <div key={msg.id} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[70%] rounded-xl px-3 py-2 text-sm ${msg.sender === 'admin' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
-                      <p className="break-words whitespace-pre-wrap">{msg.message}</p>
-                      <p className="text-[10px] mt-1 opacity-60">{timeAgo(msg.created_at)}</p>
-                    </div>
+      <ScrollArea className="flex-1">
+        {activeChats.length > 0 && (
+          <div className="p-2">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1">Active</p>
+            {activeChats.map(chat => {
+              const deptName = getDeptName(chat.department_id);
+              return (
+                <button key={chat.id} onClick={() => selectChat(chat.id)}
+                  className={`w-full text-left p-3 rounded-lg mb-1 transition-colors ${selectedChatId === chat.id ? 'bg-primary/10 border border-primary/30' : 'hover:bg-muted/50'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-foreground truncate">{chat.guest_name || 'Guest'}</span>
+                    {unreadCounts[chat.id] && (
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full text-[10px] font-bold bg-primary text-primary-foreground px-1">
+                        {unreadCounts[chat.id]}
+                      </span>
+                    )}
                   </div>
-                ))}
-                {typing && (
-                  <div className="flex justify-start">
-                    <div className="rounded-xl px-3 py-2 text-xs bg-muted text-muted-foreground">Guest is typing...</div>
+                  <p className="text-xs text-muted-foreground truncate">{chat.guest_email}</p>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <Badge variant="outline" className="text-[10px] px-1.5 py-0">{chat.service_type}</Badge>
+                    {deptName && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{deptName}</Badge>}
+                    <span className="text-[10px] text-muted-foreground">{timeAgo(chat.created_at)}</span>
                   </div>
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-            </ScrollArea>
-
-            {selectedChat.status === 'active' && (
-              <div className="relative">
-                {suggestions.length > 0 && (
-                  <div className="absolute bottom-full left-0 right-0 mx-4 mb-1 rounded-lg border border-border/50 overflow-hidden shadow-lg z-10 bg-card">
-                    {suggestions.map((qr, idx) => (
-                      <button key={qr.id} onClick={() => applySuggestion(qr)}
-                        className={`w-full text-left px-3 py-2 flex items-center gap-3 transition-colors ${idx === selectedSuggestionIdx ? 'bg-primary/20' : 'hover:bg-muted/30'}`}>
-                        <code className="text-xs font-mono shrink-0 text-primary">#{qr.shortcode}</code>
-                        <span className="text-xs text-muted-foreground truncate">{qr.message}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="flex items-center gap-2 p-4 border-t border-border/50">
-                  <Input ref={inputRef} value={input}
-                    onChange={e => { setInput(e.target.value); sendTyping(); updateSuggestions(e.target.value); }}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Type a message... (use #shortcode for quick replies)"
-                    className="flex-1 text-sm" maxLength={1000} autoFocus />
-                  <Button onClick={sendMessage} disabled={sending || !input.trim()} size="icon">
-                    <Send className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-            {selectedChat.status === 'closed' && (
-              <div className="p-4 border-t border-border/50 text-center">
-                <p className="text-xs text-muted-foreground">This chat has been closed.</p>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
-              <p className="text-sm text-muted-foreground">Select a chat to start responding</p>
-            </div>
+                </button>
+              );
+            })}
           </div>
         )}
-      </div>
+        {closedChats.length > 0 && (
+          <div className="p-2 border-t border-border/50">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1">Closed</p>
+            {closedChats.map(chat => (
+              <button key={chat.id} onClick={() => selectChat(chat.id)}
+                className={`w-full text-left p-3 rounded-lg mb-1 transition-colors opacity-60 ${selectedChatId === chat.id ? 'bg-primary/10' : 'hover:bg-muted/50'}`}>
+                <span className="text-sm text-foreground truncate block">{chat.guest_name || 'Guest'}</span>
+                <span className="text-[10px] text-muted-foreground">{timeAgo(chat.created_at)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {chats.length === 0 && <p className="text-sm text-muted-foreground text-center p-8">No chats yet</p>}
+      </ScrollArea>
+    </div>
+  );
+
+  // Chat area component
+  const chatArea = (
+    <div className="flex-1 flex flex-col border border-border/50 rounded-xl bg-card overflow-hidden">
+      {selectedChat ? (
+        <>
+          <div className="flex items-center justify-between p-3 md:p-4 border-b border-border/50">
+            <div className="flex items-center gap-3 min-w-0">
+              {isMobile && (
+                <button onClick={handleBack} className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors shrink-0">
+                  <ArrowLeft className="h-5 w-5 text-foreground" />
+                </button>
+              )}
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-foreground truncate">{selectedChat.guest_name}</h3>
+                <p className="text-xs text-muted-foreground truncate">{selectedChat.guest_email} • {selectedChat.guest_phone || 'No phone'}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {!isMobile && <Badge variant="outline" className="text-xs">{selectedChat.service_type}</Badge>}
+              {!isMobile && getDeptName(selectedChat.department_id) && (
+                <Badge variant="secondary" className="text-xs">{getDeptName(selectedChat.department_id)}</Badge>
+              )}
+              {selectedChat.status === 'active' && (
+                <Button variant="outline" size="sm" className="text-xs" onClick={() => closeChat(selectedChat.id)}>
+                  {isMobile ? <X className="h-4 w-4" /> : 'Close Chat'}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <ScrollArea className="flex-1 p-3 md:p-4">
+            <div className="space-y-2">
+              {messages.map(msg => (
+                <div key={msg.id} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[80%] md:max-w-[70%] rounded-xl px-3 py-2 text-sm ${msg.sender === 'admin' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
+                    <p className="break-words whitespace-pre-wrap">{msg.message}</p>
+                    <p className="text-[10px] mt-1 opacity-60">{timeAgo(msg.created_at)}</p>
+                  </div>
+                </div>
+              ))}
+              {typing && (
+                <div className="flex justify-start">
+                  <div className="rounded-xl px-3 py-2 text-xs bg-muted text-muted-foreground">Guest is typing...</div>
+                </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+          </ScrollArea>
+
+          {selectedChat.status === 'active' && (
+            <div className="relative">
+              {suggestions.length > 0 && (
+                <div className="absolute bottom-full left-0 right-0 mx-4 mb-1 rounded-lg border border-border/50 overflow-hidden shadow-lg z-10 bg-card">
+                  {suggestions.map((qr, idx) => (
+                    <button key={qr.id} onClick={() => applySuggestion(qr)}
+                      className={`w-full text-left px-3 py-2 flex items-center gap-3 transition-colors ${idx === selectedSuggestionIdx ? 'bg-primary/20' : 'hover:bg-muted/30'}`}>
+                      <code className="text-xs font-mono shrink-0 text-primary">#{qr.shortcode}</code>
+                      <span className="text-xs text-muted-foreground truncate">{qr.message}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-center gap-2 p-3 md:p-4 border-t border-border/50">
+                <Input ref={inputRef} value={input}
+                  onChange={e => { setInput(e.target.value); sendTyping(); updateSuggestions(e.target.value); }}
+                  onKeyDown={handleKeyDown}
+                  placeholder={isMobile ? "Type a message..." : "Type a message... (use #shortcode for quick replies)"}
+                  className="flex-1 text-sm min-h-[44px]" maxLength={1000} autoFocus />
+                <Button onClick={sendMessage} disabled={sending || !input.trim()} size="icon" className="min-h-[44px] min-w-[44px]">
+                  <Send className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+          {selectedChat.status === 'closed' && (
+            <div className="p-4 border-t border-border/50 text-center">
+              <p className="text-xs text-muted-foreground">This chat has been closed.</p>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
+            <p className="text-sm text-muted-foreground">Select a chat to start responding</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="flex h-[calc(100vh-5rem)] gap-0 md:gap-4">
+      {showList && chatList}
+      {showChat && chatArea}
     </div>
   );
 }

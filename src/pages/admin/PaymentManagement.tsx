@@ -70,7 +70,7 @@ export default function PaymentManagement() {
       </div>
 
       <Card className="bg-card border-border/50">
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="border-border/50">

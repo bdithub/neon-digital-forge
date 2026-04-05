@@ -43,10 +43,10 @@ export default function InvoiceList() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-foreground">Invoices</h1>
+      <h1 className="text-xl md:text-2xl font-bold text-foreground">Invoices</h1>
 
       <Card className="bg-card border-border/50">
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="border-border/50">

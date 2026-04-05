@@ -177,7 +177,7 @@ export default function ChatSettings() {
                           <ArrowDown className="h-3 w-3" />
                         </button>
                       </div>
-                      <div className="flex-1 grid grid-cols-4 gap-2">
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                         <Input value={field.label} onChange={e => updatePrechatField(field.id, { label: e.target.value })} placeholder="Label" className="text-sm" />
                         <select
                           value={field.type}
