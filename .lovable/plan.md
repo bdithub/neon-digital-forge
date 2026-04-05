@@ -1,46 +1,55 @@
 
 
-# Fix: Show Merchant Payment Methods on Payment Page
+# Fix bKash Merchant Payment — Remove "Coming Soon", Add Live Payment Flow
 
-## Problem
-The public payment page filters methods by `category === 'merchant'`, but the admin PaymentSettings page never creates `payment_methods` rows with `category: 'merchant'`. Merchant config is stored separately in `merchant_config` table. So merchant methods never appear on the payment page.
+## Overview
 
-## Solution
+There is no bKash edge function yet, so we need to create the full bKash Tokenized Payment flow via a Supabase Edge Function, then update the public payment page to check merchant config status and enable the "Pay Now" button when credentials are configured.
 
-Two changes needed:
+## Changes
 
-### 1. PaymentSettings.tsx — Add logo upload to merchant config + auto-create a `payment_methods` row
+### 1. Create Edge Function: `supabase/functions/bkash-payment/index.ts`
 
-When admin saves bKash merchant config with `is_enabled: true`, also upsert a row into `payment_methods` with:
-- `name`: "bKash" 
-- `category`: "merchant"
-- `method_type`: "merchant"
-- `is_active`: matches `is_enabled`
-- `logo_url`: from uploaded logo
-- `account_number`: "" (not applicable for merchant)
-- `custom_fields`: [] (no manual fields needed)
+Handles three actions:
+- **create**: Calls bKash Grant Token API, then Create Payment API. Returns the `bkashURL` for redirect.
+- **callback**: Called after bKash redirects back. Calls Execute Payment API, records the payment in `invoice_payments`, returns success/fail.
 
-Add a logo upload input to the bKash merchant config section. On save, upload logo to `payment-logos` bucket and store URL.
+Flow:
+1. Read bKash credentials from `merchant_config` table (using service role)
+2. Grant Token -> Create Payment -> return redirect URL
+3. On callback: Execute Payment -> insert into `invoice_payments` -> redirect to thank-you page
 
-When `is_enabled` is toggled off, set the corresponding `payment_methods` row `is_active: false`.
+### 2. Update `src/pages/PublicPaymentPage.tsx`
 
-### 2. PublicPaymentPage.tsx — Enhanced merchant method display
+- Fetch `merchant_config` for bKash to check if `is_enabled` and credentials are configured
+- Replace the static merchant section (lines 356-366):
+  - If bKash is enabled+configured: show "Instant & Secure Payment via bKash", enabled "Pay Now" button, green status dot
+  - If not configured: show "API integration coming soon", disabled button, red status dot
+- On "Pay Now" click: call the `bkash-payment` edge function with `action: 'create'`, invoice_id, amount, then redirect to the returned `bkashURL`
 
-Update the merchant methods section to:
-- Show "Recommended" badge on merchant methods
-- Auto-select the first merchant method by default (if available)
-- Show "Instant Payment" tag on merchant cards
-- Add neon glow border effect on merchant cards
-- Show "Pay Now" button instead of the generic "Coming soon" placeholder (still placeholder action, but better UI)
-- Fetch `merchant_config` status via a check: if a merchant method exists in `payment_methods` with `category: 'merchant'` and `is_active: true`, display it
+### 3. Create callback route + page: `src/pages/BkashCallbackPage.tsx`
 
-### Files Modified
+- Route: `/bkash-callback`
+- Reads `paymentID` and `status` from URL query params
+- Calls edge function with `action: 'callback'` to execute payment
+- Shows success/failure and redirects to thank-you page
 
-1. **`src/pages/admin/PaymentSettings.tsx`** — Add logo upload field to bKash config, sync `payment_methods` row on save
-2. **`src/pages/PublicPaymentPage.tsx`** — Default-select merchant method, add "Recommended" badge, "Instant Payment" tag, improved merchant card styling with neon glow
+### 4. Update `src/App.tsx`
 
-### Technical Notes
-- No database migration needed — `payment_methods` table already has `category` and `logo_url` columns
-- The sync approach: on merchant config save, upsert `payment_methods` WHERE `category = 'merchant' AND name = 'bKash'`
-- Logo stored in existing `payment-logos` public bucket
+- Add route `/bkash-callback` -> `BkashCallbackPage`
+
+## Files Created/Modified
+
+1. **Create** `supabase/functions/bkash-payment/index.ts` — bKash tokenized payment edge function
+2. **Update** `src/pages/PublicPaymentPage.tsx` — dynamic merchant status check, functional Pay Now button
+3. **Create** `src/pages/BkashCallbackPage.tsx` — handles bKash payment callback
+4. **Update** `src/App.tsx` — add callback route
+
+## Technical Details
+
+- bKash Tokenized API flow: Grant Token -> Create Payment -> (user pays on bKash) -> Execute Payment
+- Credentials fetched server-side from `merchant_config` table using service role key
+- Callback URL points to the app's `/bkash-callback` route with query params
+- The edge function uses `is_live` flag to switch between sandbox and production base URLs
+- Status check on public page: query `merchant_config` where `provider = 'bkash'` and `is_enabled = true` with non-empty `app_key`
 
