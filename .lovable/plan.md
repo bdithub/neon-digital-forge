@@ -1,106 +1,60 @@
 
 
-# Live Chat Support System
+# Upgrade Live Chat System — Minimize, Message Preview, Smart Shortcodes
 
 ## Overview
 
-Build a real-time live chat system where website visitors can chat with admin directly. Includes a floating chat widget, pre-chat form, real-time messaging via Supabase Realtime, admin chat dashboard, quick replies, and sound/browser notifications.
+Enhance both the visitor chat widget and admin chat dashboard with minimize/restore, message preview popups, and smart shortcode autocomplete suggestions.
 
-## Database Changes (1 Migration)
+## Changes
 
-### New Tables
+### 1. Update `src/components/LiveChat.tsx` — Visitor Widget
 
-**`chats`** — Chat sessions
-| Column | Type | Notes |
-|--------|------|-------|
-| id | uuid PK | |
-| guest_name | text | From pre-chat form |
-| guest_email | text | |
-| guest_phone | text | |
-| service_type | text | Website/Software/Automation/Other |
-| status | text | 'active' or 'closed', default 'active' |
-| created_at | timestamptz | |
-| updated_at | timestamptz | |
+**Minimize/Restore:**
+- Add new state `'minimized'` to `ChatState` type (becomes `'closed' | 'form' | 'chat' | 'minimized'`)
+- Add a minimize button (Minus icon) next to the close (X) button in the chat header
+- When minimized: hide chat window, show the floating bubble with an unread badge count
+- Track `unreadWhileMinimized` counter — increments when new admin messages arrive while minimized
+- Clicking the bubble restores to `'chat'` state and resets unread count
 
-RLS: Admin ALL, anon INSERT + SELECT (own session via id match).
+**Message Preview Popup:**
+- When minimized and a new admin message arrives, show a small toast-style popup above the FAB
+- Shows sender label ("Support") + truncated message (2 lines max)
+- Auto-hides after 3 seconds using a timeout
+- Styled as a dark card with neon accent border, positioned above the chat bubble
 
-**`chat_messages`** — Individual messages
-| Column | Type | Notes |
-|--------|------|-------|
-| id | uuid PK | |
-| chat_id | uuid FK → chats | |
-| sender | text | 'guest' or 'admin' |
-| message | text | |
-| is_read | boolean | default false |
-| created_at | timestamptz | |
+**Auto-focus input:**
+- Add `autoFocus` on the chat input field, plus a `useEffect` to focus when transitioning to chat state
 
-RLS: Admin ALL, anon INSERT + SELECT (where chat_id matches their session).
+### 2. Update `src/pages/admin/LiveChat.tsx` — Admin Dashboard
 
-**`chat_quick_replies`** — Admin shortcode templates
-| Column | Type | Notes |
-|--------|------|-------|
-| id | uuid PK | |
-| shortcode | text | e.g. 'hello', 'price' |
-| message | text | Full expanded message |
+**Smart Shortcode Suggestions:**
+- Add state: `shortcodeSuggestions` array and `selectedSuggestionIndex` number
+- On input change, detect `#` followed by 2+ characters using regex (`/#(\w{2,})$/`)
+- Filter `quickReplies` where shortcode starts with the typed prefix (case-insensitive)
+- Render a floating suggestion dropdown above the input field (max 5 items)
+- Each suggestion shows `#shortcode` and a truncated preview of the full message
+- Click a suggestion OR press Tab/Enter when suggestion is highlighted to replace the `#prefix` with the full shortcode message
+- Arrow keys navigate suggestions; Escape dismisses
+- Styled with dark background (#111), neon highlight on selected item
 
-RLS: Admin ALL.
+**Shortcode Management — Add Edit:**
+- Add an "edit" mode to existing quick reply cards — click an edit icon to inline-edit the shortcode and message
+- Save via upsert, cancel restores original values
 
-### Notes on guest access
-Since visitors are anonymous, the chat widget will store the `chat_id` in localStorage. RLS for anon will scope access by matching the chat_id passed in queries. We'll use a simple approach: anon can INSERT messages and SELECT messages for any chat (since chat IDs are UUIDs and effectively unguessable). Admin has full access.
+### 3. No Database Changes
 
-## Frontend Components
+All features are purely frontend UX improvements. No new tables or columns needed.
 
-### 1. Floating Chat Widget — `src/components/LiveChat.tsx`
-- Replaces/sits alongside the existing WhatsApp FAB in the bottom-right corner
-- The WhatsApp button moves up; chat button sits at the very bottom-right
-- States: closed (just icon) → pre-chat form → active chat
-- Stores `chatId` in localStorage to persist across page refreshes
-- Dark theme (#000/#111) with neon accent (#d5f244)
+## Files
 
-**Pre-chat form fields:**
-- Name, Email, Phone, Service Type (dropdown), Initial Message (optional)
-- On submit: creates row in `chats` table, stores returned `chat_id`
-
-**Chat UI:**
-- Message bubbles (guest right, admin left)
-- Input field + send button
-- Auto-scroll on new messages
-- Typing indicator ("Admin is typing...") via Supabase Realtime broadcast
-- Real-time subscription on `chat_messages` for this `chat_id`
-
-### 2. Admin Chat Dashboard — `src/pages/admin/LiveChat.tsx`
-- List of all chats (active first, then closed) with guest details
-- Click a chat to open conversation view
-- Real-time message updates via Supabase subscription
-- Quick reply: typing `#shortcode` in input auto-expands to full message
-- Close chat button (sets status to 'closed')
-- Sound notification (short beep via Web Audio API) on new message
-- Browser notification (Notification API) on new message when tab not focused
-- Manage quick replies section (CRUD for shortcodes)
-
-### 3. Integration Points
-- **AdminSidebar.tsx**: Add "Live Chat" item with `MessageSquare` icon → `/admin/live-chat`
-- **App.tsx**: Add route `/admin/live-chat` → LiveChat component
-- **Index.tsx or App.tsx**: Mount `<LiveChat />` globally so it appears on all public pages
-- **Contact.tsx**: Adjust WhatsApp FAB position to accommodate chat button (move WhatsApp up to `bottom-20`)
-
-## Files Summary
-
-1. **Migration SQL** — 3 new tables (`chats`, `chat_messages`, `chat_quick_replies`) with RLS
-2. **Create** `src/components/LiveChat.tsx` — Floating chat widget with pre-chat form + chat UI
-3. **Create** `src/pages/admin/LiveChat.tsx` — Admin chat dashboard with conversations, quick replies, notifications
-4. **Update** `src/components/dashboard/AdminSidebar.tsx` — Add "Live Chat" nav item
-5. **Update** `src/App.tsx` — Add admin route + mount LiveChat widget globally
-6. **Update** `src/components/Contact.tsx` — Adjust WhatsApp FAB positioning
+1. **Update** `src/components/LiveChat.tsx` — Add minimize state, unread badge, message preview popup, auto-focus
+2. **Update** `src/pages/admin/LiveChat.tsx` — Add smart shortcode suggestion dropdown with keyboard nav, edit quick replies
 
 ## Technical Notes
 
-- Real-time messaging uses `supabase.channel().on('postgres_changes', ...)` for INSERT events on `chat_messages`
-- Typing indicator uses Supabase Realtime broadcast (not DB) — `channel.send({ type: 'broadcast', event: 'typing' })`
-- Sound uses Web Audio API (no audio files needed) — generates a short tone programmatically
-- Browser notifications use the Notification API with permission request
-- Quick replies: admin input is checked for `#keyword` pattern before send; if matched, the shortcode's message replaces it
-- Guest chat persistence: `chatId` stored in localStorage; on reload, chat resumes if status is still 'active'
-- No auth required for guests — uses anon Supabase role
-- Input validation: name/email required, phone optional, message max 1000 chars
+- Message preview popup uses a simple `useState` + `setTimeout(3000)` pattern, not the sonner toast (to control positioning near the FAB)
+- Shortcode matching regex: `/#(\w{2,})$/` applied to current input value on every change
+- Keyboard navigation for suggestions: ArrowUp/ArrowDown change `selectedSuggestionIndex`, Enter/Tab selects, Escape closes
+- Minimize state persists only in-memory (not localStorage) — refreshing page restores full chat view if session is active
 
