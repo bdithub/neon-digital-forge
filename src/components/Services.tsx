@@ -1,5 +1,6 @@
-import { Globe, Code2, Zap, CreditCard } from "lucide-react";
+import { Globe, Code2, Zap, CreditCard, Brain } from "lucide-react";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
+import { Badge } from "@/components/ui/badge";
 
 const services = [
   {
@@ -21,6 +22,12 @@ const services = [
     icon: CreditCard,
     title: "Payment Gateway Integration",
     description: "Secure payment flows with Stripe, PayPal, bKash, and custom gateways.",
+  },
+  {
+    icon: Brain,
+    title: "AI-Powered Solutions",
+    description: "Build smart, AI-driven applications using tools like Lovable AI, including automation systems, SaaS apps, and intelligent workflows.",
+    badge: "AI POWERED",
   },
 ];
 
