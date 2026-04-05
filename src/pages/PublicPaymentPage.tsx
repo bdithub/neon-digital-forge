@@ -148,27 +148,40 @@ export default function PublicPaymentPage() {
     </Button>
   );
 
-  const MethodButton = ({ m }: { m: PaymentMethod }) => (
+  const MethodButton = ({ m, isMerchant }: { m: PaymentMethod; isMerchant?: boolean }) => (
     <button
       onClick={() => { setSelectedMethod(m); setFormData({}); setFileUploads({}); }}
-      className={`p-4 rounded-lg border text-left transition-all flex items-center gap-3 ${
-        selectedMethod?.id === m.id ? 'border-primary bg-primary/10' : 'border-border/50 bg-secondary/30 hover:border-border'
+      className={`p-4 rounded-lg border text-left transition-all flex items-center gap-3 relative ${
+        selectedMethod?.id === m.id
+          ? 'border-primary bg-primary/10 neon-glow'
+          : isMerchant
+            ? 'border-primary/30 bg-secondary/30 hover:border-primary/60 hover:neon-glow'
+            : 'border-border/50 bg-secondary/30 hover:border-border'
       }`}
     >
+      {isMerchant && (
+        <span className="absolute -top-2 right-3 bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-full">
+          Recommended
+        </span>
+      )}
       {m.logo_url ? (
         <img src={m.logo_url} alt={m.name} className="h-10 w-10 rounded-lg object-contain bg-secondary p-1" />
       ) : (
         <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
           {m.category === 'mobile_banking' ? <Smartphone className="h-5 w-5 text-muted-foreground" /> :
            m.category === 'bank' ? <Building2 className="h-5 w-5 text-muted-foreground" /> :
-           <Zap className="h-5 w-5 text-muted-foreground" />}
+           <Zap className="h-5 w-5 text-primary" />}
         </div>
       )}
       <div className="min-w-0">
         <p className="text-foreground font-medium">{m.name}</p>
-        <div className="flex items-center gap-1">
-          <p className="text-sm text-primary font-mono truncate">{m.account_number}</p>
-        </div>
+        {isMerchant ? (
+          <p className="text-xs text-primary font-medium">⚡ Instant Payment</p>
+        ) : (
+          <div className="flex items-center gap-1">
+            <p className="text-sm text-primary font-mono truncate">{m.account_number}</p>
+          </div>
+        )}
       </div>
     </button>
   );
