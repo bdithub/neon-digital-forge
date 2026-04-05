@@ -22,6 +22,7 @@ import ExpenseManagement from "./pages/admin/ExpenseManagement.tsx";
 import PaymentSettings from "./pages/admin/PaymentSettings.tsx";
 import WebsiteSettings from "./pages/admin/WebsiteSettings.tsx";
 import AdminLiveChat from "./pages/admin/LiveChat.tsx";
+import ChatSettings from "./pages/admin/ChatSettings.tsx";
 import LiveChat from "./components/LiveChat.tsx";
 import ClientDashboard from "./pages/client/ClientDashboard.tsx";
 import ClientProjects from "./pages/client/ClientProjects.tsx";
@@ -55,6 +56,7 @@ const App = () => (
             <Route path="payment-settings" element={<PaymentSettings />} />
             <Route path="website" element={<WebsiteSettings />} />
             <Route path="live-chat" element={<AdminLiveChat />} />
+            <Route path="chat-settings" element={<ChatSettings />} />
           </Route>
 
           <Route path="/client" element={<ClientLayout />}>

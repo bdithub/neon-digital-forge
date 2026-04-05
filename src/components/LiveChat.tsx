@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
+import { useChatSettings } from '@/hooks/useChatSettings';
 import { toast } from 'sonner';
 
 const CHAT_ID_KEY = 'websiy_chat_id';
@@ -23,6 +24,7 @@ type ChatState = 'closed' | 'form' | 'chat' | 'minimized';
 
 const LiveChat = () => {
   const location = useLocation();
+  const { settings, departments } = useChatSettings();
   const [state, setState] = useState<ChatState>('closed');
   const isAdminOrClient = location.pathname.startsWith('/admin') || location.pathname.startsWith('/client');
 
@@ -31,9 +33,8 @@ const LiveChat = () => {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '', email: '', phone: '', service_type: 'Website', message: '',
-  });
+  const [formData, setFormData] = useState<Record<string, string>>({});
+  const [selectedDepartment, setSelectedDepartment] = useState<string>('');
   const [submittingForm, setSubmittingForm] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [previewMessage, setPreviewMessage] = useState<string | null>(null);
@@ -41,6 +42,10 @@ const LiveChat = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const previewTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const themeColor = settings?.theme_color || '#d5f244';
+  const buttonPosition = settings?.button_position || 'right';
+  const positionClass = buttonPosition === 'left' ? 'left-6' : 'right-6';
 
   // Restore session
   useEffect(() => {
@@ -52,14 +57,12 @@ const LiveChat = () => {
     }
   }, []);
 
-  // Auto-focus input when entering chat state
   useEffect(() => {
     if (state === 'chat') {
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [state]);
 
-  // Fetch messages when chat is active
   useEffect(() => {
     if (!chatId) return;
     const fetchMessages = async () => {
@@ -73,30 +76,19 @@ const LiveChat = () => {
     fetchMessages();
   }, [chatId]);
 
-  // Real-time subscription
   useEffect(() => {
     if (!chatId) return;
-
     const channel = supabase
       .channel(`chat-${chatId}`)
       .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'chat_messages',
-        filter: `chat_id=eq.${chatId}`,
+        event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `chat_id=eq.${chatId}`,
       }, (payload) => {
         const newMsg = payload.new as ChatMessage;
-        setMessages(prev => {
-          if (prev.some(m => m.id === newMsg.id)) return prev;
-          return [...prev, newMsg];
-        });
-
-        // Handle minimized state notifications
+        setMessages(prev => prev.some(m => m.id === newMsg.id) ? prev : [...prev, newMsg]);
         if (newMsg.sender === 'admin') {
           setState(currentState => {
             if (currentState === 'minimized') {
               setUnreadCount(c => c + 1);
-              // Show preview popup
               setPreviewMessage(newMsg.message.slice(0, 100));
               if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
               previewTimeoutRef.current = setTimeout(() => setPreviewMessage(null), 3000);
@@ -112,60 +104,51 @@ const LiveChat = () => {
         }
       })
       .subscribe();
-
     channelRef.current = channel;
 
     const chatChannel = supabase
       .channel(`chat-status-${chatId}`)
-      .on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'chats',
-        filter: `id=eq.${chatId}`,
-      }, (payload) => {
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats', filter: `id=eq.${chatId}` }, (payload) => {
         if ((payload.new as any).status === 'closed') {
           localStorage.setItem(CHAT_STATUS_KEY, 'closed');
         }
       })
       .subscribe();
 
-    return () => {
-      supabase.removeChannel(channel);
-      supabase.removeChannel(chatChannel);
-    };
+    return () => { supabase.removeChannel(channel); supabase.removeChannel(chatChannel); };
   }, [chatId]);
 
-  // Auto scroll
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, typing]);
 
-  // Cleanup preview timeout
   useEffect(() => {
-    return () => {
-      if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
-    };
+    return () => { if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current); };
   }, []);
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.email.trim()) {
-      toast.error('Name and Email are required.');
-      return;
+    const prechatFields = settings?.prechat_fields || [];
+    const requiredFields = prechatFields.filter(f => f.required);
+    for (const field of requiredFields) {
+      if (!formData[field.id]?.trim()) {
+        toast.error(`${field.label} is required.`);
+        return;
+      }
     }
     setSubmittingForm(true);
 
-    const { data, error } = await supabase
-      .from('chats')
-      .insert({
-        guest_name: formData.name.trim().slice(0, 100),
-        guest_email: formData.email.trim().slice(0, 255),
-        guest_phone: formData.phone.trim().slice(0, 20),
-        service_type: formData.service_type,
-      })
-      .select('id')
-      .single();
+    const insertData: any = {
+      guest_name: (formData['name'] || '').trim().slice(0, 100),
+      guest_email: (formData['email'] || '').trim().slice(0, 255),
+      guest_phone: (formData['phone'] || '').trim().slice(0, 20),
+      service_type: formData['service_type'] || 'Other',
+    };
+    if (selectedDepartment) {
+      insertData.department_id = selectedDepartment;
+    }
 
+    const { data, error } = await supabase.from('chats').insert(insertData).select('id').single();
     if (error || !data) {
       toast.error('Failed to start chat.');
       setSubmittingForm(false);
@@ -176,12 +159,14 @@ const LiveChat = () => {
     localStorage.setItem(CHAT_ID_KEY, data.id);
     localStorage.setItem(CHAT_STATUS_KEY, 'active');
 
-    if (formData.message.trim()) {
-      await supabase.from('chat_messages').insert({
-        chat_id: data.id,
-        sender: 'guest',
-        message: formData.message.trim().slice(0, 1000),
-      });
+    // Send welcome message as system
+    if (settings?.welcome_message) {
+      await supabase.from('chat_messages').insert({ chat_id: data.id, sender: 'admin', message: settings.welcome_message });
+    }
+
+    const msgField = formData['message']?.trim();
+    if (msgField) {
+      await supabase.from('chat_messages').insert({ chat_id: data.id, sender: 'guest', message: msgField.slice(0, 1000) });
     }
 
     setState('chat');
@@ -193,30 +178,17 @@ const LiveChat = () => {
     const msg = input.trim().slice(0, 1000);
     setInput('');
     setSending(true);
-
-    await supabase.from('chat_messages').insert({
-      chat_id: chatId,
-      sender: 'guest',
-      message: msg,
-    });
-
+    await supabase.from('chat_messages').insert({ chat_id: chatId, sender: 'guest', message: msg });
     setSending(false);
   }, [input, chatId, sending]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   };
 
   const sendTyping = useCallback(() => {
     if (!channelRef.current) return;
-    channelRef.current.send({
-      type: 'broadcast',
-      event: 'typing',
-      payload: { sender: 'guest' },
-    });
+    channelRef.current.send({ type: 'broadcast', event: 'typing', payload: { sender: 'guest' } });
   }, []);
 
   const timeAgo = (ts: string) => {
@@ -227,26 +199,30 @@ const LiveChat = () => {
     return `${Math.floor(diff / 86400)}d ago`;
   };
 
-  const handleMinimize = () => {
-    setState('minimized');
-  };
-
-  const handleRestore = () => {
-    setState('chat');
-    setUnreadCount(0);
-    setPreviewMessage(null);
-    if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
-  };
+  const handleMinimize = () => setState('minimized');
+  const handleRestore = () => { setState('chat'); setUnreadCount(0); setPreviewMessage(null); if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current); };
 
   if (isAdminOrClient) return null;
+  if (settings && !settings.chat_enabled) {
+    // Show offline FAB
+    return (
+      <button
+        onClick={() => toast.info(settings.offline_message)}
+        className={`fixed bottom-6 ${positionClass} z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110`}
+        style={{ background: themeColor, color: '#000' }}
+        aria-label="Chat offline"
+      >
+        <MessageSquare className="h-6 w-6" />
+      </button>
+    );
+  }
 
-  // Closed state — show chat FAB
   if (state === 'closed') {
     return (
       <button
-        onClick={() => setState('form')}
-        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110"
-        style={{ background: '#d5f244', color: '#000' }}
+        onClick={() => setState(settings?.prechat_enabled !== false ? 'form' : 'chat')}
+        className={`fixed bottom-6 ${positionClass} z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110`}
+        style={{ background: themeColor, color: '#000' }}
         aria-label="Open Live Chat"
       >
         <MessageSquare className="h-6 w-6" />
@@ -254,28 +230,19 @@ const LiveChat = () => {
     );
   }
 
-  // Minimized state — show FAB with unread badge + preview popup
   if (state === 'minimized') {
     return (
-      <div className="fixed bottom-6 right-6 z-50">
-        {/* Message preview popup */}
+      <div className={`fixed bottom-6 ${positionClass} z-50`}>
         {previewMessage && (
-          <div
-            className="absolute bottom-16 right-0 w-64 rounded-xl p-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-300"
-            style={{ background: '#111', border: '1px solid #d5f244', color: '#fff' }}
-          >
-            <p className="text-[10px] font-semibold mb-1" style={{ color: '#d5f244' }}>Support</p>
+          <div className="absolute bottom-16 right-0 w-64 rounded-xl p-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-300"
+            style={{ background: '#111', border: `1px solid ${themeColor}`, color: '#fff' }}>
+            <p className="text-[10px] font-semibold mb-1" style={{ color: themeColor }}>Support</p>
             <p className="text-xs text-gray-300 line-clamp-2">{previewMessage}</p>
           </div>
         )}
-
-        {/* FAB with unread badge */}
-        <button
-          onClick={handleRestore}
+        <button onClick={handleRestore}
           className="relative flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110"
-          style={{ background: '#d5f244', color: '#000' }}
-          aria-label="Restore Chat"
-        >
+          style={{ background: themeColor, color: '#000' }} aria-label="Restore Chat">
           <MessageSquare className="h-6 w-6" />
           {unreadCount > 0 && (
             <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white px-1">
@@ -287,25 +254,21 @@ const LiveChat = () => {
     );
   }
 
+  const prechatFields = (settings?.prechat_fields || []).sort((a, b) => a.order - b.order);
+
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col rounded-2xl shadow-2xl overflow-hidden"
+    <div className={`fixed bottom-6 ${positionClass} z-50 flex flex-col rounded-2xl shadow-2xl overflow-hidden`}
       style={{ width: '360px', maxHeight: '520px', background: '#111', border: '1px solid #333' }}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3" style={{ background: '#000', borderBottom: '1px solid #333' }}>
         <div className="flex items-center gap-2">
-          <MessageSquare className="h-5 w-5" style={{ color: '#d5f244' }} />
+          <MessageSquare className="h-5 w-5" style={{ color: themeColor }} />
           <span className="text-sm font-semibold text-white">Live Chat</span>
-          {state === 'chat' && (
-            <span className="ml-1 h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-          )}
+          {state === 'chat' && <span className="ml-1 h-2 w-2 rounded-full bg-green-500 animate-pulse" />}
         </div>
         <div className="flex items-center gap-1">
           {state === 'chat' && chatId && (
-            <button
-              onClick={handleMinimize}
-              className="text-gray-400 hover:text-white transition-colors p-1"
-              aria-label="Minimize chat"
-            >
+            <button onClick={handleMinimize} className="text-gray-400 hover:text-white transition-colors p-1" aria-label="Minimize chat">
               <Minus className="h-4 w-4" />
             </button>
           )}
@@ -318,72 +281,55 @@ const LiveChat = () => {
       {state === 'form' ? (
         <form onSubmit={handleFormSubmit} className="flex-1 overflow-auto p-4 space-y-3">
           <p className="text-xs text-gray-400">Fill in your details to start chatting with us.</p>
-          <Input
-            placeholder="Name *"
-            value={formData.name}
-            onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
-            className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
-            maxLength={100}
-            required
-          />
-          <Input
-            type="email"
-            placeholder="Email *"
-            value={formData.email}
-            onChange={e => setFormData(p => ({ ...p, email: e.target.value }))}
-            className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
-            maxLength={255}
-            required
-          />
-          <Input
-            type="tel"
-            placeholder="Phone (optional)"
-            value={formData.phone}
-            onChange={e => setFormData(p => ({ ...p, phone: e.target.value }))}
-            className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
-            maxLength={20}
-          />
-          <select
-            value={formData.service_type}
-            onChange={e => setFormData(p => ({ ...p, service_type: e.target.value }))}
-            className="w-full rounded-md border border-gray-700 bg-black/50 px-3 py-2 text-sm text-white"
-          >
-            <option value="Website">Website</option>
-            <option value="Software">Software</option>
-            <option value="Automation">Automation</option>
-            <option value="Other">Other</option>
-          </select>
-          <Textarea
-            placeholder="Message (optional)"
-            value={formData.message}
-            onChange={e => setFormData(p => ({ ...p, message: e.target.value }))}
-            className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500 min-h-[60px]"
-            maxLength={1000}
-          />
-          <Button
-            type="submit"
-            disabled={submittingForm}
-            className="w-full text-sm font-medium"
-            style={{ background: '#d5f244', color: '#000' }}
-          >
+          {prechatFields.map(field => {
+            if (field.type === 'dropdown') {
+              return (
+                <select key={field.id} value={formData[field.id] || ''}
+                  onChange={e => setFormData(p => ({ ...p, [field.id]: e.target.value }))}
+                  className="w-full rounded-md border border-gray-700 bg-black/50 px-3 py-2 text-sm text-white"
+                  required={field.required}>
+                  <option value="">{field.placeholder}</option>
+                  {(field.options || []).map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                </select>
+              );
+            }
+            if (field.type === 'textarea') {
+              return (
+                <Textarea key={field.id} placeholder={field.placeholder} value={formData[field.id] || ''}
+                  onChange={e => setFormData(p => ({ ...p, [field.id]: e.target.value }))}
+                  className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500 min-h-[60px]"
+                  maxLength={1000} required={field.required} />
+              );
+            }
+            return (
+              <Input key={field.id} type={field.type} placeholder={`${field.placeholder}${field.required ? ' *' : ''}`}
+                value={formData[field.id] || ''}
+                onChange={e => setFormData(p => ({ ...p, [field.id]: e.target.value }))}
+                className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
+                maxLength={255} required={field.required} />
+            );
+          })}
+          {settings?.departments_enabled && departments.length > 0 && (
+            <select value={selectedDepartment}
+              onChange={e => setSelectedDepartment(e.target.value)}
+              className="w-full rounded-md border border-gray-700 bg-black/50 px-3 py-2 text-sm text-white">
+              <option value="">Choose Department</option>
+              {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          )}
+          <Button type="submit" disabled={submittingForm} className="w-full text-sm font-medium"
+            style={{ background: themeColor, color: '#000' }}>
             {submittingForm ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Start Chat'}
           </Button>
         </form>
       ) : (
         <>
           <div className="flex-1 overflow-auto p-3 space-y-2" style={{ maxHeight: '360px', minHeight: '200px' }}>
-            {messages.length === 0 && (
-              <p className="text-xs text-gray-500 text-center mt-8">No messages yet. Say hello!</p>
-            )}
+            {messages.length === 0 && <p className="text-xs text-gray-500 text-center mt-8">No messages yet. Say hello!</p>}
             {messages.map(msg => (
               <div key={msg.id} className={`flex ${msg.sender === 'guest' ? 'justify-end' : 'justify-start'}`}>
-                <div
-                  className="max-w-[75%] rounded-xl px-3 py-2 text-sm"
-                  style={{
-                    background: msg.sender === 'guest' ? '#d5f244' : '#222',
-                    color: msg.sender === 'guest' ? '#000' : '#fff',
-                  }}
-                >
+                <div className="max-w-[75%] rounded-xl px-3 py-2 text-sm"
+                  style={{ background: msg.sender === 'guest' ? themeColor : '#222', color: msg.sender === 'guest' ? '#000' : '#fff' }}>
                   <p className="break-words whitespace-pre-wrap">{msg.message}</p>
                   <p className="text-[10px] mt-1 opacity-60">{timeAgo(msg.created_at)}</p>
                 </div>
@@ -391,30 +337,20 @@ const LiveChat = () => {
             ))}
             {typing && (
               <div className="flex justify-start">
-                <div className="rounded-xl px-3 py-2 text-xs" style={{ background: '#222', color: '#aaa' }}>
-                  Admin is typing...
-                </div>
+                <div className="rounded-xl px-3 py-2 text-xs" style={{ background: '#222', color: '#aaa' }}>Admin is typing...</div>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
           <div className="flex items-center gap-2 p-3" style={{ borderTop: '1px solid #333' }}>
-            <Input
-              ref={inputRef}
-              value={input}
+            <Input ref={inputRef} value={input}
               onChange={e => { setInput(e.target.value); sendTyping(); }}
-              onKeyDown={handleKeyDown}
-              placeholder="Type a message..."
+              onKeyDown={handleKeyDown} placeholder="Type a message..."
               className="flex-1 bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
-              maxLength={1000}
-              autoFocus
-            />
-            <button
-              onClick={sendMessage}
-              disabled={sending || !input.trim()}
+              maxLength={1000} autoFocus />
+            <button onClick={sendMessage} disabled={sending || !input.trim()}
               className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors disabled:opacity-40"
-              style={{ background: '#d5f244', color: '#000' }}
-            >
+              style={{ background: themeColor, color: '#000' }}>
               <Send className="h-4 w-4" />
             </button>
           </div>
