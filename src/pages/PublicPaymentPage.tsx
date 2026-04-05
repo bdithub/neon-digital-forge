@@ -44,10 +44,12 @@ export default function PublicPaymentPage() {
       setProject((inv as any).projects);
 
       const { data: m } = await supabase.from('payment_methods').select('*').eq('is_active', true);
-      if (m) setMethods(m as any);
-
-      // Check if bKash merchant is enabled (public can't read merchant_config, so we check via method_type)
-      // For now we just check if there's a merchant type method
+      if (m) {
+        setMethods(m as any);
+        // Auto-select first merchant method if available
+        const firstMerchant = (m as any[]).find((pm: any) => pm.category === 'merchant');
+        if (firstMerchant) setSelectedMethod(firstMerchant);
+      }
       setLoading(false);
     };
     load();
