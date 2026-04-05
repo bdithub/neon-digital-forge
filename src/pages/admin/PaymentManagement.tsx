@@ -67,7 +67,7 @@ export default function PaymentManagement() {
       account_number: methodForm.account_number,
       instructions: methodForm.instructions,
       method_type: methodForm.method_type,
-      custom_fields: methodForm.custom_fields,
+      custom_fields: JSON.parse(JSON.stringify(methodForm.custom_fields)),
     };
 
     if (editingMethod) {
@@ -75,7 +75,7 @@ export default function PaymentManagement() {
       if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
       toast({ title: 'Payment method updated' });
     } else {
-      const { error } = await supabase.from('payment_methods').insert(payload);
+      const { error } = await supabase.from('payment_methods').insert([payload]);
       if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
       toast({ title: 'Payment method added' });
     }
