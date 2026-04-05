@@ -8,6 +8,7 @@ import NotFound from "./pages/NotFound.tsx";
 import AuthPage from "./pages/AuthPage.tsx";
 import TrackingPage from "./pages/TrackingPage.tsx";
 import ThankYouPage from "./pages/ThankYouPage.tsx";
+import PublicPaymentPage from "./pages/PublicPaymentPage.tsx";
 import AdminLayout from "./layouts/AdminLayout.tsx";
 import ClientLayout from "./layouts/ClientLayout.tsx";
 import AdminDashboard from "./pages/admin/AdminDashboard.tsx";
@@ -34,6 +35,7 @@ const App = () => (
           <Route path="/login" element={<AuthPage />} />
           <Route path="/track" element={<TrackingPage />} />
           <Route path="/thank-you" element={<ThankYouPage />} />
+          <Route path="/pay/:token" element={<PublicPaymentPage />} />
 
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />

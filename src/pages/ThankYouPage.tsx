@@ -6,6 +6,8 @@ import { CheckCircle, Search, Home } from 'lucide-react';
 export default function ThankYouPage() {
   const [params] = useSearchParams();
   const trackingId = params.get('tracking') || '';
+  const paid = params.get('paid') || '';
+  const remaining = params.get('remaining') || '';
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -17,6 +19,22 @@ export default function ThankYouPage() {
           <h1 className="text-2xl font-bold text-foreground">Payment Submitted!</h1>
           <p className="text-muted-foreground">Your payment has been submitted successfully. Our team will verify it shortly.</p>
 
+          {/* Payment Summary */}
+          {paid && (
+            <div className="bg-secondary/50 rounded-lg p-4 border border-border/50 space-y-2">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground text-sm">Amount Paid</span>
+                <span className="text-foreground font-bold">৳{Number(paid).toLocaleString()}</span>
+              </div>
+              {remaining && Number(remaining) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground text-sm">Remaining Balance</span>
+                  <span className="text-primary font-bold">৳{Number(remaining).toLocaleString()}</span>
+                </div>
+              )}
+            </div>
+          )}
+
           {trackingId && (
             <div className="bg-secondary/50 rounded-lg p-4 border border-border/50">
               <p className="text-sm text-muted-foreground">Your Tracking ID</p>
@@ -25,11 +43,11 @@ export default function ThankYouPage() {
           )}
 
           <div className="flex flex-col gap-3">
-            <Link to={`/track`}>
+            <Link to="/track">
               <Button className="w-full neon-glow"><Search className="mr-2 h-4 w-4" /> Track Project</Button>
             </Link>
-            <Link to="/client/dashboard">
-              <Button variant="outline" className="w-full"><Home className="mr-2 h-4 w-4" /> Back to Dashboard</Button>
+            <Link to="/">
+              <Button variant="outline" className="w-full"><Home className="mr-2 h-4 w-4" /> Back to Home</Button>
             </Link>
           </div>
         </CardContent>

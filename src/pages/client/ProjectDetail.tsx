@@ -5,10 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
-import { CreditCard, FileText } from 'lucide-react';
+import { CreditCard, FileText, Copy, Lock } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProjectDetail() {
   const { id } = useParams();
+  const { toast } = useToast();
   const [project, setProject] = useState<any>(null);
   const [invoice, setInvoice] = useState<any>(null);
 
@@ -19,6 +21,19 @@ export default function ProjectDetail() {
   }, [id]);
 
   if (!project) return <div className="text-muted-foreground">Loading...</div>;
+
+  const paid = Number(invoice?.paid_amount || 0);
+  const total = Number(invoice?.total_amount || 0);
+  const due = total - paid;
+  const firstPayment = Number(invoice?.first_payment_amount || 0);
+  const isPartial = invoice?.payment_type === 'partial';
+  const secondPaymentLocked = isPartial && paid > 0 && paid < total && project.progress < 100;
+
+  const copyPaymentLink = () => {
+    if (!invoice?.payment_token) return;
+    navigator.clipboard.writeText(`${window.location.origin}/pay/${invoice.payment_token}`);
+    toast({ title: 'Payment link copied!' });
+  };
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -56,14 +71,57 @@ export default function ProjectDetail() {
             <CardTitle className="text-foreground flex items-center gap-2"><FileText className="h-5 w-5" /> Invoice</CardTitle>
             <StatusBadge status={invoice.status} />
           </CardHeader>
-          <CardContent className="space-y-2">
-            <p className="text-foreground">Total: <span className="font-bold">৳{Number(invoice.total_amount).toLocaleString()}</span></p>
-            <p className="text-muted-foreground capitalize">Payment Type: {invoice.payment_type}</p>
-            {invoice.status !== 'paid' && (
-              <Link to={`/client/payment/${invoice.id}`}>
-                <Button className="neon-glow mt-2"><CreditCard className="mr-2 h-4 w-4" /> Make Payment</Button>
-              </Link>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase">Total</p>
+                <p className="text-foreground font-bold">৳{total.toLocaleString()}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase">Paid</p>
+                <p className="text-green-400 font-bold">৳{paid.toLocaleString()}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase">Due</p>
+                <p className="text-primary font-bold">৳{due.toLocaleString()}</p>
+              </div>
+            </div>
+
+            {isPartial && firstPayment > 0 && (
+              <div className="bg-secondary/50 rounded-lg p-3 border border-border/30 space-y-1">
+                <p className="text-xs text-muted-foreground uppercase">Payment Stages</p>
+                <div className="flex justify-between text-sm">
+                  <span className="text-foreground">1st Installment (Advance)</span>
+                  <span className={paid >= firstPayment ? 'text-green-400' : 'text-foreground'}>৳{firstPayment.toLocaleString()} {paid >= firstPayment ? '✓' : ''}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-foreground">2nd Installment (Remaining)</span>
+                  <span className={paid >= total ? 'text-green-400' : 'text-muted-foreground'}>
+                    ৳{(total - firstPayment).toLocaleString()} {paid >= total ? '✓' : secondPaymentLocked ? '🔒' : ''}
+                  </span>
+                </div>
+              </div>
             )}
+
+            {secondPaymentLocked && (
+              <div className="flex items-center gap-2 text-muted-foreground bg-secondary/30 rounded-lg p-3">
+                <Lock className="h-4 w-4" />
+                <span className="text-sm">Second payment unlocks when project reaches 100% completion</span>
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              {invoice.status !== 'paid' && !secondPaymentLocked && (
+                <Link to={`/client/payment/${invoice.id}`}>
+                  <Button className="neon-glow"><CreditCard className="mr-2 h-4 w-4" /> Make Payment</Button>
+                </Link>
+              )}
+              {invoice.payment_token && (
+                <Button variant="outline" onClick={copyPaymentLink}>
+                  <Copy className="mr-2 h-4 w-4" /> Copy Payment Link
+                </Button>
+              )}
+            </div>
           </CardContent>
         </Card>
       )}
