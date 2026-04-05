@@ -1,7 +1,22 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Phone } from "lucide-react";
+import { useSiteContent } from "@/hooks/useSiteContent";
+
+const defaultHero = {
+  headline: "We Build Powerful",
+  headline_line2: "Websites &",
+  highlight_word: "Software",
+  subtext: "Expert WordPress & Laravel development. We deliver scalable web applications, automation, and payment solutions that drive growth.",
+  badge_text: "Premium Web & Software Agency",
+  button1_text: "Get Started",
+  button1_link: "#contact",
+  button2_text: "Book a Call",
+  whatsapp_number: "8801XXXXXXXXX",
+};
 
 const Hero = () => {
+  const { data: hero } = useSiteContent("hero", defaultHero);
+
   return (
     <section className="relative min-h-screen overflow-hidden pt-20">
       <div className="absolute inset-0">
@@ -22,29 +37,33 @@ const Hero = () => {
         <div className="flex-1 text-center lg:text-left">
           <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-4 py-1.5 text-xs font-medium text-muted-foreground">
             <span className="h-1.5 w-1.5 animate-glow-pulse rounded-full bg-primary" />
-            Premium Web & Software Agency
+            {hero.badge_text}
           </div>
           <h1 className="mb-8 text-5xl font-extrabold leading-[1.1] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
-            We Build Powerful
+            {hero.headline}
             <br />
-            Websites & <span className="text-primary neon-text-glow">Software</span>
+            {hero.headline_line2} <span className="text-primary neon-text-glow">{hero.highlight_word}</span>
           </h1>
           <p className="mb-10 max-w-lg text-lg leading-relaxed text-muted-foreground">
-            Expert WordPress & Laravel development. We deliver scalable web applications, automation, and payment solutions that drive growth.
+            {hero.subtext}
           </p>
           <div className="flex flex-col gap-4 sm:flex-row sm:justify-center lg:justify-start">
-            <a href="#contact">
+            <a href={hero.button1_link}>
               <Button size="lg" className="rounded-full px-9 text-sm font-semibold neon-glow transition-all hover:neon-glow-strong">
-                Get Started <ArrowRight className="ml-2 h-4 w-4" />
+                {hero.button1_text} <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </a>
-            <a href="#contact">
+            <a
+              href={`https://wa.me/${hero.whatsapp_number}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Button
                 size="lg"
                 variant="ghost"
-                className="rounded-full px-9 text-sm text-muted-foreground hover:text-foreground"
+                className="rounded-full px-9 text-sm text-muted-foreground hover:text-black"
               >
-                <Phone className="mr-2 h-4 w-4" /> Book a Call
+                <Phone className="mr-2 h-4 w-4" /> {hero.button2_text}
               </Button>
             </a>
           </div>
@@ -65,7 +84,7 @@ const Hero = () => {
                   <span className="text-foreground/60">project</span>
                   <span className="text-muted-foreground/40">=</span>
                   <span className="text-foreground/50">deploy</span>
-                  <span className="text-muted-foreground/40">({"{"}</span>
+                  <span className="text-muted-foreground/40">{"{"}</span>
                 </div>
                 <div className="ml-4 flex gap-2">
                   <span className="text-muted-foreground/60">stack</span>

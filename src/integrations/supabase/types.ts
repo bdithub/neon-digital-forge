@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      contact_messages: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          is_read: boolean
+          message: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          is_read?: boolean
+          message: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          name?: string
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
@@ -365,6 +392,126 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      site_content: {
+        Row: {
+          content: Json
+          id: string
+          section: string
+          updated_at: string
+        }
+        Insert: {
+          content?: Json
+          id?: string
+          section: string
+          updated_at?: string
+        }
+        Update: {
+          content?: Json
+          id?: string
+          section?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      site_footer_links: {
+        Row: {
+          id: string
+          label: string
+          sort_order: number
+          url: string
+        }
+        Insert: {
+          id?: string
+          label: string
+          sort_order?: number
+          url?: string
+        }
+        Update: {
+          id?: string
+          label?: string
+          sort_order?: number
+          url?: string
+        }
+        Relationships: []
+      }
+      site_portfolio: {
+        Row: {
+          category: string
+          id: string
+          image_url: string
+          project_link: string
+          sort_order: number
+          title: string
+        }
+        Insert: {
+          category?: string
+          id?: string
+          image_url?: string
+          project_link?: string
+          sort_order?: number
+          title: string
+        }
+        Update: {
+          category?: string
+          id?: string
+          image_url?: string
+          project_link?: string
+          sort_order?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      site_tech_stack: {
+        Row: {
+          icon_url: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          icon_url?: string
+          id?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          icon_url?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      site_testimonials: {
+        Row: {
+          avatar_url: string
+          client_name: string
+          feedback: string
+          id: string
+          rating: number
+          role: string
+          sort_order: number
+        }
+        Insert: {
+          avatar_url?: string
+          client_name: string
+          feedback?: string
+          id?: string
+          rating?: number
+          role?: string
+          sort_order?: number
+        }
+        Update: {
+          avatar_url?: string
+          client_name?: string
+          feedback?: string
+          id?: string
+          rating?: number
+          role?: string
+          sort_order?: number
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
