@@ -14,16 +14,236 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      invoice_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          invoice_id: string
+          payment_method: string
+          payment_number: string | null
+          screenshot_url: string | null
+          status: Database["public"]["Enums"]["payment_submission_status"]
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          invoice_id: string
+          payment_method?: string
+          payment_number?: string | null
+          screenshot_url?: string | null
+          status?: Database["public"]["Enums"]["payment_submission_status"]
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          payment_method?: string
+          payment_number?: string | null
+          screenshot_url?: string | null
+          status?: Database["public"]["Enums"]["payment_submission_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          payment_type: Database["public"]["Enums"]["payment_type"]
+          project_id: string
+          status: Database["public"]["Enums"]["invoice_status"]
+          total_amount: number
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          payment_type?: Database["public"]["Enums"]["payment_type"]
+          project_id: string
+          status?: Database["public"]["Enums"]["invoice_status"]
+          total_amount?: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          payment_type?: Database["public"]["Enums"]["payment_type"]
+          project_id?: string
+          status?: Database["public"]["Enums"]["invoice_status"]
+          total_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_methods: {
+        Row: {
+          account_number: string
+          created_at: string
+          id: string
+          instructions: string | null
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          account_number?: string
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          account_number?: string
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          company: string | null
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+        }
+        Insert: {
+          company?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id: string
+          phone?: string | null
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+        }
+        Relationships: []
+      }
+      projects: {
+        Row: {
+          budget: number
+          client_id: string
+          created_at: string
+          description: string | null
+          id: string
+          last_update_note: string | null
+          payment_type: Database["public"]["Enums"]["payment_type"]
+          progress: number
+          status: Database["public"]["Enums"]["project_status"]
+          title: string
+          tracking_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          budget?: number
+          client_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          last_update_note?: string | null
+          payment_type?: Database["public"]["Enums"]["payment_type"]
+          progress?: number
+          status?: Database["public"]["Enums"]["project_status"]
+          title: string
+          tracking_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          budget?: number
+          client_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          last_update_note?: string | null
+          payment_type?: Database["public"]["Enums"]["payment_type"]
+          progress?: number
+          status?: Database["public"]["Enums"]["project_status"]
+          title?: string
+          tracking_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "client"
+      invoice_status: "unpaid" | "partial" | "paid"
+      payment_submission_status: "pending" | "verified" | "rejected"
+      payment_type: "full" | "partial"
+      project_status: "pending" | "in_progress" | "completed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +370,12 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "client"],
+      invoice_status: ["unpaid", "partial", "paid"],
+      payment_submission_status: ["pending", "verified", "rejected"],
+      payment_type: ["full", "partial"],
+      project_status: ["pending", "in_progress", "completed"],
+    },
   },
 } as const
