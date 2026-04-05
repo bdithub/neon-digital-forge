@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+import { Upload, Send } from 'lucide-react';
+
+interface PaymentMethod { id: string; name: string; account_number: string; instructions: string; }
+
+export default function PaymentPage() {
+  const { invoiceId } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [invoice, setInvoice] = useState<any>(null);
+  const [methods, setMethods] = useState<PaymentMethod[]>([]);
+  const [form, setForm] = useState({ amount: '', payment_method: '', payment_number: '' });
+  const [file, setFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!invoiceId) return;
+    supabase.from('invoices').select('*, projects(title, tracking_id)').eq('id', invoiceId).single().then(({ data }) => setInvoice(data));
+    supabase.from('payment_methods').select('*').eq('is_active', true).then(({ data }) => { if (data) setMethods(data as PaymentMethod[]); });
+  }, [invoiceId]);
+
+  const handleSubmit = async () => {
+    if (!form.amount || !form.payment_method) {
+      toast({ title: 'Please fill all fields', variant: 'destructive' });
+      return;
+    }
+    setLoading(true);
+
+    let screenshotUrl = '';
+    if (file) {
+      const ext = file.name.split('.').pop();
+      const path = `${invoiceId}/${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from('payment-screenshots').upload(path, file);
+      if (!uploadErr) {
+        const { data: urlData } = supabase.storage.from('payment-screenshots').getPublicUrl(path);
+        screenshotUrl = urlData.publicUrl;
+      }
+    }
+
+    const { error } = await supabase.from('invoice_payments').insert({
+      invoice_id: invoiceId,
+      amount: parseFloat(form.amount),
+      payment_method: form.payment_method,
+      payment_number: form.payment_number,
+      screenshot_url: screenshotUrl,
+    });
+
+    setLoading(false);
+    if (error) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      return;
+    }
+
+    navigate(`/thank-you?tracking=${invoice?.projects?.tracking_id || ''}`);
+  };
+
+  if (!invoice) return <div className="text-muted-foreground">Loading...</div>;
+
+  const selectedMethod = methods.find((m) => m.name === form.payment_method);
+
+  return (
+    <div className="space-y-6 max-w-lg">
+      <h1 className="text-2xl font-bold text-foreground">Make Payment</h1>
+      <p className="text-muted-foreground">Project: <span className="text-primary">{invoice.projects?.title}</span></p>
+      <p className="text-foreground">Amount Due: <span className="text-2xl font-bold text-primary">৳{Number(invoice.total_amount).toLocaleString()}</span></p>
+
+      <Card className="bg-card border-border/50">
+        <CardHeader><CardTitle className="text-foreground">Payment Details</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <Select value={form.payment_method} onValueChange={(v) => setForm({ ...form, payment_method: v })}>
+            <SelectTrigger className="bg-secondary border-border"><SelectValue placeholder="Select Payment Method" /></SelectTrigger>
+            <SelectContent>
+              {methods.map((m) => <SelectItem key={m.id} value={m.name} className="capitalize">{m.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+
+          {selectedMethod && (
+            <div className="bg-secondary/50 rounded-lg p-4 border border-border/50">
+              <p className="text-sm text-muted-foreground">Send payment to:</p>
+              <p className="text-primary font-mono text-lg">{selectedMethod.account_number}</p>
+              {selectedMethod.instructions && <p className="text-sm text-muted-foreground mt-2">{selectedMethod.instructions}</p>}
+            </div>
+          )}
+
+          <Input
+            type="number" placeholder="Amount (৳)" value={form.amount}
+            onChange={(e) => setForm({ ...form, amount: e.target.value })}
+            className="bg-secondary border-border"
+          />
+          <Input
+            placeholder="Your payment number / TrxID" value={form.payment_number}
+            onChange={(e) => setForm({ ...form, payment_number: e.target.value })}
+            className="bg-secondary border-border"
+          />
+
+          <div>
+            <label className="text-sm text-muted-foreground mb-2 block">Payment Screenshot (optional)</label>
+            <Input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="bg-secondary border-border" />
+          </div>
+
+          <Button onClick={handleSubmit} className="w-full neon-glow" disabled={loading}>
+            {loading ? 'Submitting...' : <><Send className="mr-2 h-4 w-4" /> Submit Payment</>}
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

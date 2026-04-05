@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LogIn } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
 const navLinks = [
@@ -30,6 +31,11 @@ const Navbar = () => {
               {link.label}
             </a>
           ))}
+          <Link to="/login">
+            <Button size="sm" variant="outline" className="rounded-full px-5 text-xs font-medium mr-2">
+              <LogIn className="mr-1 h-3 w-3" /> Login
+            </Button>
+          </Link>
           <a href="#contact">
             <Button size="sm" className="rounded-full px-5 text-xs font-medium">
               Get Started
@@ -60,6 +66,9 @@ const Navbar = () => {
                 {link.label}
               </a>
             ))}
+            <Link to="/login" onClick={() => setIsOpen(false)}>
+              <Button variant="outline" className="w-full rounded-full text-sm"><LogIn className="mr-1 h-3 w-3" /> Login</Button>
+            </Link>
             <a href="#contact" onClick={() => setIsOpen(false)}>
               <Button className="mt-2 w-full rounded-full text-sm">Get Started</Button>
             </a>
