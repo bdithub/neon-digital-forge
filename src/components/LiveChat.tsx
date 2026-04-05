@@ -22,7 +22,12 @@ type ChatMessage = {
 type ChatState = 'closed' | 'form' | 'chat';
 
 const LiveChat = () => {
+  const location = useLocation();
   const [state, setState] = useState<ChatState>('closed');
+
+  // Hide on admin/client dashboard pages
+  const isAdminOrClient = location.pathname.startsWith('/admin') || location.pathname.startsWith('/client');
+  
   const [chatId, setChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
