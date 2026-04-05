@@ -20,6 +20,7 @@ import PaymentManagement from "./pages/admin/PaymentManagement.tsx";
 import AccountingDashboard from "./pages/admin/AccountingDashboard.tsx";
 import ExpenseManagement from "./pages/admin/ExpenseManagement.tsx";
 import PaymentSettings from "./pages/admin/PaymentSettings.tsx";
+import WebsiteSettings from "./pages/admin/WebsiteSettings.tsx";
 import ClientDashboard from "./pages/client/ClientDashboard.tsx";
 import ClientProjects from "./pages/client/ClientProjects.tsx";
 import ProjectDetail from "./pages/client/ProjectDetail.tsx";
