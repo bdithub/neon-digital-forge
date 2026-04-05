@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      chat_departments: {
+        Row: {
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Update: {
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           chat_id: string
@@ -67,9 +85,61 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_settings: {
+        Row: {
+          auto_close_minutes: number
+          auto_reply: string
+          browser_notifications: boolean
+          button_position: string
+          button_text: string
+          chat_enabled: boolean
+          departments_enabled: boolean
+          id: string
+          offline_message: string
+          prechat_enabled: boolean
+          prechat_fields: Json
+          sound_notifications: boolean
+          theme_color: string
+          welcome_message: string
+        }
+        Insert: {
+          auto_close_minutes?: number
+          auto_reply?: string
+          browser_notifications?: boolean
+          button_position?: string
+          button_text?: string
+          chat_enabled?: boolean
+          departments_enabled?: boolean
+          id?: string
+          offline_message?: string
+          prechat_enabled?: boolean
+          prechat_fields?: Json
+          sound_notifications?: boolean
+          theme_color?: string
+          welcome_message?: string
+        }
+        Update: {
+          auto_close_minutes?: number
+          auto_reply?: string
+          browser_notifications?: boolean
+          button_position?: string
+          button_text?: string
+          chat_enabled?: boolean
+          departments_enabled?: boolean
+          id?: string
+          offline_message?: string
+          prechat_enabled?: boolean
+          prechat_fields?: Json
+          sound_notifications?: boolean
+          theme_color?: string
+          welcome_message?: string
+        }
+        Relationships: []
+      }
       chats: {
         Row: {
           created_at: string
+          department_id: string | null
           guest_email: string
           guest_name: string
           guest_phone: string
@@ -80,6 +150,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          department_id?: string | null
           guest_email?: string
           guest_name?: string
           guest_phone?: string
@@ -90,6 +161,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          department_id?: string | null
           guest_email?: string
           guest_name?: string
           guest_phone?: string
@@ -98,7 +170,15 @@ export type Database = {
           status?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "chats_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "chat_departments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contact_messages: {
         Row: {
