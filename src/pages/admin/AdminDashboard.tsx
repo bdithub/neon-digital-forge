@@ -37,6 +37,14 @@ export default function AdminDashboard() {
     { title: 'Pending Amount', value: `৳${stats.pending.toLocaleString()}`, icon: Clock, color: 'text-yellow-400' },
   ];
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[40vh]">
+        <MiniLoader size="md" text="Loading dashboard..." />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <h1 className="text-xl md:text-2xl font-bold text-foreground">Dashboard</h1>
