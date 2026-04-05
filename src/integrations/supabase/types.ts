@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          expense_date: string
+          id: string
+          notes: string | null
+          title: string
+        }
+        Insert: {
+          amount?: number
+          category?: string
+          created_at?: string
+          expense_date?: string
+          id?: string
+          notes?: string | null
+          title: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          expense_date?: string
+          id?: string
+          notes?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       invoice_payments: {
         Row: {
           amount: number
@@ -226,6 +256,9 @@ export type Database = {
       projects: {
         Row: {
           budget: number
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           client_id: string
           created_at: string
           description: string | null
@@ -241,6 +274,9 @@ export type Database = {
         }
         Insert: {
           budget?: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           client_id: string
           created_at?: string
           description?: string | null
@@ -256,6 +292,9 @@ export type Database = {
         }
         Update: {
           budget?: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           client_id?: string
           created_at?: string
           description?: string | null
@@ -275,6 +314,54 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      refunds: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          invoice_id: string
+          project_id: string
+          reason: string | null
+          refund_type: string
+          refunded_by: string | null
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          invoice_id: string
+          project_id: string
+          reason?: string | null
+          refund_type?: string
+          refunded_by?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          project_id?: string
+          reason?: string | null
+          refund_type?: string
+          refunded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refunds_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "refunds_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
@@ -312,10 +399,20 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "client"
-      invoice_status: "unpaid" | "partial" | "paid"
+      invoice_status:
+        | "unpaid"
+        | "partial"
+        | "paid"
+        | "refunded"
+        | "partial_refund"
       payment_submission_status: "pending" | "verified" | "rejected"
       payment_type: "full" | "partial"
-      project_status: "pending" | "in_progress" | "completed"
+      project_status:
+        | "pending"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
+        | "refunded"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -444,10 +541,22 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "client"],
-      invoice_status: ["unpaid", "partial", "paid"],
+      invoice_status: [
+        "unpaid",
+        "partial",
+        "paid",
+        "refunded",
+        "partial_refund",
+      ],
       payment_submission_status: ["pending", "verified", "rejected"],
       payment_type: ["full", "partial"],
-      project_status: ["pending", "in_progress", "completed"],
+      project_status: [
+        "pending",
+        "in_progress",
+        "completed",
+        "cancelled",
+        "refunded",
+      ],
     },
   },
 } as const
