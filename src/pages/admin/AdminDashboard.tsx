@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, FolderKanban, DollarSign, Clock } from 'lucide-react';
+import MiniLoader from '@/components/MiniLoader';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({ clients: 0, projects: 0, revenue: 0, pending: 0 });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -23,6 +25,7 @@ export default function AdminDashboard() {
         revenue,
         pending,
       });
+      setLoading(false);
     };
     fetchStats();
   }, []);
@@ -33,6 +36,14 @@ export default function AdminDashboard() {
     { title: 'Total Revenue', value: `৳${stats.revenue.toLocaleString()}`, icon: DollarSign, color: 'text-green-400' },
     { title: 'Pending Amount', value: `৳${stats.pending.toLocaleString()}`, icon: Clock, color: 'text-yellow-400' },
   ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[40vh]">
+        <MiniLoader size="md" text="Loading dashboard..." />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

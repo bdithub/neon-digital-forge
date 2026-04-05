@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn, UserPlus, ArrowLeft } from 'lucide-react';
+import MiniLoader from '@/components/MiniLoader';
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -94,7 +95,9 @@ export default function AuthPage() {
                 className="bg-secondary border-border"
               />
               <Button type="submit" className="w-full neon-glow" disabled={loading}>
-                {loading ? 'Loading...' : isLogin ? (
+                {loading ? (
+                  <MiniLoader size="sm" text={isLogin ? 'Signing in...' : 'Signing up...'} />
+                ) : isLogin ? (
                   <><LogIn className="mr-2 h-4 w-4" /> Sign In</>
                 ) : (
                   <><UserPlus className="mr-2 h-4 w-4" /> Sign Up</>

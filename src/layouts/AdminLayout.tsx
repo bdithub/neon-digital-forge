@@ -3,11 +3,12 @@ import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/dashboard/AdminSidebar';
 import { NotificationBell } from '@/components/dashboard/NotificationBell';
 import { useAuth } from '@/hooks/useAuth';
+import GlobalLoader from '@/components/GlobalLoader';
 
 export default function AdminLayout() {
   const { user, loading, role } = useAuth();
 
-  if (loading) return <div className="min-h-screen bg-background flex items-center justify-center"><div className="text-primary animate-pulse text-lg">Loading...</div></div>;
+  if (loading) return <GlobalLoader visible={true} />;
   if (!user) return <Navigate to="/login" replace />;
   if (role && role !== 'admin') return <Navigate to="/client/dashboard" replace />;
 
