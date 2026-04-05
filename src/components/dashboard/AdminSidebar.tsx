@@ -1,4 +1,4 @@
-import { Users, FolderKanban, FileText, CreditCard, BarChart3, LogOut, Home, Settings } from 'lucide-react';
+import { Users, FolderKanban, FileText, CreditCard, BarChart3, LogOut, Home, Settings, Receipt } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import {
@@ -22,6 +22,7 @@ const items = [
   { title: 'Projects', url: '/admin/projects', icon: FolderKanban },
   { title: 'Invoices', url: '/admin/invoices', icon: FileText },
   { title: 'Payments', url: '/admin/payments', icon: CreditCard },
+  { title: 'Expenses', url: '/admin/expenses', icon: Receipt },
   { title: 'Accounting', url: '/admin/accounting', icon: BarChart3 },
   { title: 'Payment Settings', url: '/admin/payment-settings', icon: Settings },
 ];
