@@ -112,34 +112,85 @@ export type Database = {
           },
         ]
       }
+      merchant_config: {
+        Row: {
+          app_key: string
+          app_secret: string
+          base_url: string
+          created_at: string
+          id: string
+          is_enabled: boolean
+          is_live: boolean
+          password: string
+          provider: string
+          username: string
+        }
+        Insert: {
+          app_key?: string
+          app_secret?: string
+          base_url?: string
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          is_live?: boolean
+          password?: string
+          provider: string
+          username?: string
+        }
+        Update: {
+          app_key?: string
+          app_secret?: string
+          base_url?: string
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          is_live?: boolean
+          password?: string
+          provider?: string
+          username?: string
+        }
+        Relationships: []
+      }
       payment_methods: {
         Row: {
           account_number: string
+          account_type: string
+          bank_details: Json
+          category: string
           created_at: string
           custom_fields: Json
           id: string
           instructions: string | null
           is_active: boolean
+          logo_url: string
           method_type: string
           name: string
         }
         Insert: {
           account_number?: string
+          account_type?: string
+          bank_details?: Json
+          category?: string
           created_at?: string
           custom_fields?: Json
           id?: string
           instructions?: string | null
           is_active?: boolean
+          logo_url?: string
           method_type?: string
           name: string
         }
         Update: {
           account_number?: string
+          account_type?: string
+          bank_details?: Json
+          category?: string
           created_at?: string
           custom_fields?: Json
           id?: string
           instructions?: string | null
           is_active?: boolean
+          logo_url?: string
           method_type?: string
           name?: string
         }
