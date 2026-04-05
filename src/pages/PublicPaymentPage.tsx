@@ -356,9 +356,13 @@ export default function PublicPaymentPage() {
                   {/* Merchant placeholder */}
                   {selectedMethod.method_type === 'merchant' || selectedMethod.category === 'merchant' ? (
                     <div className="text-center py-6">
-                      <CreditCard className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
-                      <p className="text-foreground font-medium">Merchant Payment</p>
-                      <p className="text-sm text-muted-foreground">Coming soon — please use manual payment for now</p>
+                      <Zap className="h-12 w-12 text-primary mx-auto mb-2" />
+                      <p className="text-foreground font-medium text-lg">Pay with {selectedMethod.name}</p>
+                      <p className="text-sm text-muted-foreground mb-4">Instant & secure merchant payment</p>
+                      <Button size="lg" className="neon-glow" disabled>
+                        <Zap className="mr-2 h-4 w-4" /> Pay Now — ৳{dueAmount.toLocaleString()}
+                      </Button>
+                      <p className="text-xs text-muted-foreground mt-3">API integration coming soon</p>
                     </div>
                   ) : (
                     <>

@@ -326,6 +326,19 @@ export default function PaymentSettings() {
                     <Label className="text-foreground">Base URL</Label>
                     <Input value={bkashConfig.base_url} onChange={(e) => setBkashConfig({ ...bkashConfig, base_url: e.target.value })} className="bg-secondary border-border" />
                   </div>
+                  {/* Logo Upload */}
+                  <div className="space-y-1">
+                    <Label className="text-foreground">Merchant Logo / Icon</Label>
+                    <div className="flex items-center gap-3">
+                      {(merchantLogoPreview || merchantLogoFile) && (
+                        <div className="h-10 w-10 rounded-lg bg-secondary overflow-hidden">
+                          <img src={merchantLogoFile ? URL.createObjectURL(merchantLogoFile) : merchantLogoPreview} alt="" className="h-full w-full object-contain" />
+                        </div>
+                      )}
+                      <Input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setMerchantLogoFile(e.target.files[0])} className="bg-secondary border-border" />
+                    </div>
+                  </div>
+
                   <div className="flex items-center justify-between pt-2">
                     <div className="flex items-center gap-6">
                       <div className="flex items-center gap-2">
