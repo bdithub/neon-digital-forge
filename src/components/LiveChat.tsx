@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { MessageSquare, X, Send, Loader2 } from 'lucide-react';
+import { MessageSquare, X, Send, Loader2, Minus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,15 +19,13 @@ type ChatMessage = {
   created_at: string;
 };
 
-type ChatState = 'closed' | 'form' | 'chat';
+type ChatState = 'closed' | 'form' | 'chat' | 'minimized';
 
 const LiveChat = () => {
   const location = useLocation();
   const [state, setState] = useState<ChatState>('closed');
-
-  // Hide on admin/client dashboard pages
   const isAdminOrClient = location.pathname.startsWith('/admin') || location.pathname.startsWith('/client');
-  
+
   const [chatId, setChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -37,8 +35,12 @@ const LiveChat = () => {
     name: '', email: '', phone: '', service_type: 'Website', message: '',
   });
   const [submittingForm, setSubmittingForm] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [previewMessage, setPreviewMessage] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const previewTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Restore session
   useEffect(() => {
@@ -49,6 +51,13 @@ const LiveChat = () => {
       setState('chat');
     }
   }, []);
+
+  // Auto-focus input when entering chat state
+  useEffect(() => {
+    if (state === 'chat') {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [state]);
 
   // Fetch messages when chat is active
   useEffect(() => {
@@ -81,6 +90,20 @@ const LiveChat = () => {
           if (prev.some(m => m.id === newMsg.id)) return prev;
           return [...prev, newMsg];
         });
+
+        // Handle minimized state notifications
+        if (newMsg.sender === 'admin') {
+          setState(currentState => {
+            if (currentState === 'minimized') {
+              setUnreadCount(c => c + 1);
+              // Show preview popup
+              setPreviewMessage(newMsg.message.slice(0, 100));
+              if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
+              previewTimeoutRef.current = setTimeout(() => setPreviewMessage(null), 3000);
+            }
+            return currentState;
+          });
+        }
       })
       .on('broadcast', { event: 'typing' }, (payload) => {
         if (payload.payload?.sender === 'admin') {
@@ -92,7 +115,6 @@ const LiveChat = () => {
 
     channelRef.current = channel;
 
-    // Listen for chat closure
     const chatChannel = supabase
       .channel(`chat-status-${chatId}`)
       .on('postgres_changes', {
@@ -117,6 +139,13 @@ const LiveChat = () => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, typing]);
+
+  // Cleanup preview timeout
+  useEffect(() => {
+    return () => {
+      if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
+    };
+  }, []);
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,7 +176,6 @@ const LiveChat = () => {
     localStorage.setItem(CHAT_ID_KEY, data.id);
     localStorage.setItem(CHAT_STATUS_KEY, 'active');
 
-    // Send initial message if provided
     if (formData.message.trim()) {
       await supabase.from('chat_messages').insert({
         chat_id: data.id,
@@ -199,8 +227,20 @@ const LiveChat = () => {
     return `${Math.floor(diff / 86400)}d ago`;
   };
 
+  const handleMinimize = () => {
+    setState('minimized');
+  };
+
+  const handleRestore = () => {
+    setState('chat');
+    setUnreadCount(0);
+    setPreviewMessage(null);
+    if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
+  };
+
   if (isAdminOrClient) return null;
 
+  // Closed state — show chat FAB
   if (state === 'closed') {
     return (
       <button
@@ -211,6 +251,39 @@ const LiveChat = () => {
       >
         <MessageSquare className="h-6 w-6" />
       </button>
+    );
+  }
+
+  // Minimized state — show FAB with unread badge + preview popup
+  if (state === 'minimized') {
+    return (
+      <div className="fixed bottom-6 right-6 z-50">
+        {/* Message preview popup */}
+        {previewMessage && (
+          <div
+            className="absolute bottom-16 right-0 w-64 rounded-xl p-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-300"
+            style={{ background: '#111', border: '1px solid #d5f244', color: '#fff' }}
+          >
+            <p className="text-[10px] font-semibold mb-1" style={{ color: '#d5f244' }}>Support</p>
+            <p className="text-xs text-gray-300 line-clamp-2">{previewMessage}</p>
+          </div>
+        )}
+
+        {/* FAB with unread badge */}
+        <button
+          onClick={handleRestore}
+          className="relative flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110"
+          style={{ background: '#d5f244', color: '#000' }}
+          aria-label="Restore Chat"
+        >
+          <MessageSquare className="h-6 w-6" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white px-1">
+              {unreadCount}
+            </span>
+          )}
+        </button>
+      </div>
     );
   }
 
@@ -226,13 +299,23 @@ const LiveChat = () => {
             <span className="ml-1 h-2 w-2 rounded-full bg-green-500 animate-pulse" />
           )}
         </div>
-        <button onClick={() => setState('closed')} className="text-gray-400 hover:text-white transition-colors">
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {state === 'chat' && chatId && (
+            <button
+              onClick={handleMinimize}
+              className="text-gray-400 hover:text-white transition-colors p-1"
+              aria-label="Minimize chat"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+          )}
+          <button onClick={() => setState('closed')} className="text-gray-400 hover:text-white transition-colors p-1">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {state === 'form' ? (
-        /* Pre-chat form */
         <form onSubmit={handleFormSubmit} className="flex-1 overflow-auto p-4 space-y-3">
           <p className="text-xs text-gray-400">Fill in your details to start chatting with us.</p>
           <Input
@@ -287,7 +370,6 @@ const LiveChat = () => {
           </Button>
         </form>
       ) : (
-        /* Chat UI */
         <>
           <div className="flex-1 overflow-auto p-3 space-y-2" style={{ maxHeight: '360px', minHeight: '200px' }}>
             {messages.length === 0 && (
@@ -318,12 +400,14 @@ const LiveChat = () => {
           </div>
           <div className="flex items-center gap-2 p-3" style={{ borderTop: '1px solid #333' }}>
             <Input
+              ref={inputRef}
               value={input}
               onChange={e => { setInput(e.target.value); sendTyping(); }}
               onKeyDown={handleKeyDown}
               placeholder="Type a message..."
               className="flex-1 bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
               maxLength={1000}
+              autoFocus
             />
             <button
               onClick={sendMessage}
