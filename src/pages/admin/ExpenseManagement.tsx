@@ -67,12 +67,12 @@ export default function ExpenseManagement() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">Expenses</h1>
-        <Button onClick={openAdd} className="neon-glow"><Plus className="mr-2 h-4 w-4" /> Add Expense</Button>
+        <h1 className="text-xl md:text-2xl font-bold text-foreground">Expenses</h1>
+        <Button onClick={openAdd} className="neon-glow w-full sm:w-auto"><Plus className="mr-2 h-4 w-4" /> Add Expense</Button>
       </div>
 
       <Card className="bg-card border-border/50">
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="border-border/50">

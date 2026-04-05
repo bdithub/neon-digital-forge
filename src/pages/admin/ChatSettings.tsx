@@ -131,23 +131,23 @@ export default function ChatSettings() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">Chat Settings</h1>
-        <Button onClick={saveSettings} disabled={saving}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="text-xl md:text-2xl font-bold text-foreground">Chat Settings</h1>
+        <Button onClick={saveSettings} disabled={saving} className="w-full sm:w-auto">
           <Save className="h-4 w-4 mr-2" />
           {saving ? 'Saving...' : 'Save Settings'}
         </Button>
       </div>
 
       <Tabs defaultValue="prechat" className="space-y-4">
-        <TabsList className="flex flex-wrap gap-1">
-          <TabsTrigger value="prechat">Pre-Chat Form</TabsTrigger>
-          <TabsTrigger value="departments">Departments</TabsTrigger>
-          <TabsTrigger value="messages">Auto Messages</TabsTrigger>
-          <TabsTrigger value="behavior">Behavior</TabsTrigger>
-          <TabsTrigger value="notifications">Notifications</TabsTrigger>
-          <TabsTrigger value="shortcuts">Quick Replies</TabsTrigger>
-          <TabsTrigger value="appearance">Appearance</TabsTrigger>
+        <TabsList className="flex flex-wrap gap-1 h-auto">
+          <TabsTrigger value="prechat" className="text-xs sm:text-sm">Pre-Chat Form</TabsTrigger>
+          <TabsTrigger value="departments" className="text-xs sm:text-sm">Departments</TabsTrigger>
+          <TabsTrigger value="messages" className="text-xs sm:text-sm">Auto Messages</TabsTrigger>
+          <TabsTrigger value="behavior" className="text-xs sm:text-sm">Behavior</TabsTrigger>
+          <TabsTrigger value="notifications" className="text-xs sm:text-sm">Notifications</TabsTrigger>
+          <TabsTrigger value="shortcuts" className="text-xs sm:text-sm">Quick Replies</TabsTrigger>
+          <TabsTrigger value="appearance" className="text-xs sm:text-sm">Appearance</TabsTrigger>
         </TabsList>
 
         {/* Pre-Chat Form */}
@@ -177,7 +177,7 @@ export default function ChatSettings() {
                           <ArrowDown className="h-3 w-3" />
                         </button>
                       </div>
-                      <div className="flex-1 grid grid-cols-4 gap-2">
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                         <Input value={field.label} onChange={e => updatePrechatField(field.id, { label: e.target.value })} placeholder="Label" className="text-sm" />
                         <select
                           value={field.type}

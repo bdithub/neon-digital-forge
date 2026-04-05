@@ -132,9 +132,9 @@ export default function ClientList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">Clients</h1>
-        <Button onClick={openAdd} className="neon-glow">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="text-xl md:text-2xl font-bold text-foreground">Clients</h1>
+        <Button onClick={openAdd} className="neon-glow w-full sm:w-auto">
           <Plus className="h-4 w-4 mr-2" /> Add Client
         </Button>
       </div>
@@ -147,7 +147,7 @@ export default function ClientList() {
       </div>
 
       <Card className="bg-card border-border/50">
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="border-border/50">

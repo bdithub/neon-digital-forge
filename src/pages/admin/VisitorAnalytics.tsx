@@ -150,12 +150,12 @@ export default function VisitorAnalytics() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Visitor Analytics</h1>
-        <p className="text-muted-foreground">Monitor website traffic and visitor data</p>
+        <h1 className="text-xl md:text-2xl font-bold text-foreground">Visitor Analytics</h1>
+        <p className="text-muted-foreground text-sm">Monitor website traffic and visitor data</p>
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
         <StatCard title="Live Now" value={liveCount} icon={Activity} live />
         <StatCard title="Today" value={s.today} icon={Eye} />
         <StatCard title="This Week" value={s.weekly} icon={Users} />
@@ -165,27 +165,27 @@ export default function VisitorAnalytics() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Traffic Trend</CardTitle>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <CardTitle className="text-base md:text-lg">Traffic Trend</CardTitle>
               <Tabs value={chartRange} onValueChange={setChartRange}>
                 <TabsList>
-                  <TabsTrigger value="weekly">7 Days</TabsTrigger>
-                  <TabsTrigger value="monthly">30 Days</TabsTrigger>
-                  <TabsTrigger value="yearly">12 Months</TabsTrigger>
+                  <TabsTrigger value="weekly" className="text-xs md:text-sm">7 Days</TabsTrigger>
+                  <TabsTrigger value="monthly" className="text-xs md:text-sm">30 Days</TabsTrigger>
+                  <TabsTrigger value="yearly" className="text-xs md:text-sm">12 Months</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
+            <div className="h-[220px] md:h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData || []}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                  <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
                   <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))" }} />
                   <Line type="monotone" dataKey="visitors" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
                 </LineChart>
@@ -195,12 +195,12 @@ export default function VisitorAnalytics() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Traffic Sources</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base md:text-lg">Traffic Sources</CardTitle></CardHeader>
           <CardContent>
-            <div className="h-[300px]">
+            <div className="h-[250px] md:h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={sourceData || []} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90} label>
+                  <Pie data={sourceData || []} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
                     {(sourceData || []).map((_, i) => (
                       <Cell key={i} fill={COLORS[i % COLORS.length]} />
                     ))}
@@ -217,47 +217,53 @@ export default function VisitorAnalytics() {
       {/* Recent Visits Table */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <CardTitle>Recent Visits</CardTitle>
-            <div className="flex gap-2 items-center">
-              <Label className="text-sm">From</Label>
-              <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-auto" />
-              <Label className="text-sm">To</Label>
-              <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-auto" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <CardTitle className="text-base md:text-lg">Recent Visits</CardTitle>
+            <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+              <div className="flex gap-2 items-center">
+                <Label className="text-sm">From</Label>
+                <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-auto" />
+              </div>
+              <div className="flex gap-2 items-center">
+                <Label className="text-sm">To</Label>
+                <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-auto" />
+              </div>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Page</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead>Device</TableHead>
-                <TableHead>Browser</TableHead>
-                <TableHead>Time</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(recentVisits || []).map((v: any) => (
-                <TableRow key={v.id}>
-                  <TableCell className="font-mono text-sm">{v.page_path}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="capitalize">{v.source}</Badge>
-                  </TableCell>
-                  <TableCell className="flex items-center gap-1">
-                    {v.device === "mobile" ? <Smartphone className="h-3 w-3" /> : <Monitor className="h-3 w-3" />}
-                    <span className="capitalize">{v.device}</span>
-                  </TableCell>
-                  <TableCell>{v.browser}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm">{format(new Date(v.created_at), "MMM d, HH:mm")}</TableCell>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Page</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>Device</TableHead>
+                  <TableHead>Browser</TableHead>
+                  <TableHead>Time</TableHead>
                 </TableRow>
-              ))}
-              {(!recentVisits || recentVisits.length === 0) && (
-                <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No visits recorded yet</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {(recentVisits || []).map((v: any) => (
+                  <TableRow key={v.id}>
+                    <TableCell className="font-mono text-sm">{v.page_path}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="capitalize">{v.source}</Badge>
+                    </TableCell>
+                    <TableCell className="flex items-center gap-1">
+                      {v.device === "mobile" ? <Smartphone className="h-3 w-3" /> : <Monitor className="h-3 w-3" />}
+                      <span className="capitalize">{v.device}</span>
+                    </TableCell>
+                    <TableCell>{v.browser}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">{format(new Date(v.created_at), "MMM d, HH:mm")}</TableCell>
+                  </TableRow>
+                ))}
+                {(!recentVisits || recentVisits.length === 0) && (
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No visits recorded yet</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>
