@@ -55,6 +55,11 @@ const Services = () => {
               }`}
               style={{ transitionDelay: `${i * 100}ms` }}
             >
+              {"badge" in service && service.badge && (
+                <Badge variant="default" className="mb-3 text-[0.65rem] tracking-widest uppercase">
+                  {service.badge}
+                </Badge>
+              )}
               <div className="mb-5 flex h-13 w-13 items-center justify-center rounded-xl bg-secondary text-primary transition-all group-hover:neon-glow">
                 <service.icon className="h-6 w-6" />
               </div>
