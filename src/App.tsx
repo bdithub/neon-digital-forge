@@ -56,6 +56,7 @@ const App = () => (
             <Route path="payment-settings" element={<PaymentSettings />} />
             <Route path="website" element={<WebsiteSettings />} />
             <Route path="live-chat" element={<AdminLiveChat />} />
+            <Route path="chat-settings" element={<ChatSettings />} />
           </Route>
 
           <Route path="/client" element={<ClientLayout />}>
