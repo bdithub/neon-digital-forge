@@ -46,7 +46,7 @@ const Services = () => {
           </h2>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-wrap justify-center gap-6 [&>div]:w-full [&>div]:sm:w-[calc(50%-12px)] [&>div]:lg:w-[calc(25%-18px)]">
           {services.map((service, i) => (
             <div
               key={service.title}
