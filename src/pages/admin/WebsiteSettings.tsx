@@ -31,7 +31,7 @@ function useContentSection(section: string) {
   return useQuery({
     queryKey: ["site-content", section],
     queryFn: async () => {
-      const { data } = await supabase.from("site_content" as any).select("content").eq("section", section).maybeSingle();
+      const { data } = await supabase.from("site_content" as any).select("content").eq("section", section).maybeSingle() as any;
       return data?.content as any;
     },
   });
