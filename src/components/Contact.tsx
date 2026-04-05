@@ -87,7 +87,7 @@ const Contact = () => {
         href={`https://wa.me/${contactInfo.phone?.replace(/[^0-9]/g, "")}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 flex h-13 w-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-110 neon-glow"
+        className="fixed bottom-24 right-6 z-50 flex h-13 w-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-110 neon-glow"
         aria-label="Chat on WhatsApp"
       >
         <MessageCircle className="h-5 w-5" />

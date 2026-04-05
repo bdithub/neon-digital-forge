@@ -1,0 +1,343 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
+import { MessageSquare, X, Send, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+const CHAT_ID_KEY = 'websiy_chat_id';
+const CHAT_STATUS_KEY = 'websiy_chat_status';
+
+type ChatMessage = {
+  id: string;
+  chat_id: string;
+  sender: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+};
+
+type ChatState = 'closed' | 'form' | 'chat';
+
+const LiveChat = () => {
+  const location = useLocation();
+  const [state, setState] = useState<ChatState>('closed');
+
+  // Hide on admin/client dashboard pages
+  const isAdminOrClient = location.pathname.startsWith('/admin') || location.pathname.startsWith('/client');
+  
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '', email: '', phone: '', service_type: 'Website', message: '',
+  });
+  const [submittingForm, setSubmittingForm] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+
+  // Restore session
+  useEffect(() => {
+    const savedId = localStorage.getItem(CHAT_ID_KEY);
+    const savedStatus = localStorage.getItem(CHAT_STATUS_KEY);
+    if (savedId && savedStatus === 'active') {
+      setChatId(savedId);
+      setState('chat');
+    }
+  }, []);
+
+  // Fetch messages when chat is active
+  useEffect(() => {
+    if (!chatId) return;
+    const fetchMessages = async () => {
+      const { data } = await supabase
+        .from('chat_messages')
+        .select('*')
+        .eq('chat_id', chatId)
+        .order('created_at', { ascending: true });
+      if (data) setMessages(data);
+    };
+    fetchMessages();
+  }, [chatId]);
+
+  // Real-time subscription
+  useEffect(() => {
+    if (!chatId) return;
+
+    const channel = supabase
+      .channel(`chat-${chatId}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'chat_messages',
+        filter: `chat_id=eq.${chatId}`,
+      }, (payload) => {
+        const newMsg = payload.new as ChatMessage;
+        setMessages(prev => {
+          if (prev.some(m => m.id === newMsg.id)) return prev;
+          return [...prev, newMsg];
+        });
+      })
+      .on('broadcast', { event: 'typing' }, (payload) => {
+        if (payload.payload?.sender === 'admin') {
+          setTyping(true);
+          setTimeout(() => setTyping(false), 2000);
+        }
+      })
+      .subscribe();
+
+    channelRef.current = channel;
+
+    // Listen for chat closure
+    const chatChannel = supabase
+      .channel(`chat-status-${chatId}`)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'chats',
+        filter: `id=eq.${chatId}`,
+      }, (payload) => {
+        if ((payload.new as any).status === 'closed') {
+          localStorage.setItem(CHAT_STATUS_KEY, 'closed');
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+      supabase.removeChannel(chatChannel);
+    };
+  }, [chatId]);
+
+  // Auto scroll
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, typing]);
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name.trim() || !formData.email.trim()) {
+      toast.error('Name and Email are required.');
+      return;
+    }
+    setSubmittingForm(true);
+
+    const { data, error } = await supabase
+      .from('chats')
+      .insert({
+        guest_name: formData.name.trim().slice(0, 100),
+        guest_email: formData.email.trim().slice(0, 255),
+        guest_phone: formData.phone.trim().slice(0, 20),
+        service_type: formData.service_type,
+      })
+      .select('id')
+      .single();
+
+    if (error || !data) {
+      toast.error('Failed to start chat.');
+      setSubmittingForm(false);
+      return;
+    }
+
+    setChatId(data.id);
+    localStorage.setItem(CHAT_ID_KEY, data.id);
+    localStorage.setItem(CHAT_STATUS_KEY, 'active');
+
+    // Send initial message if provided
+    if (formData.message.trim()) {
+      await supabase.from('chat_messages').insert({
+        chat_id: data.id,
+        sender: 'guest',
+        message: formData.message.trim().slice(0, 1000),
+      });
+    }
+
+    setState('chat');
+    setSubmittingForm(false);
+  };
+
+  const sendMessage = useCallback(async () => {
+    if (!input.trim() || !chatId || sending) return;
+    const msg = input.trim().slice(0, 1000);
+    setInput('');
+    setSending(true);
+
+    await supabase.from('chat_messages').insert({
+      chat_id: chatId,
+      sender: 'guest',
+      message: msg,
+    });
+
+    setSending(false);
+  }, [input, chatId, sending]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  const sendTyping = useCallback(() => {
+    if (!channelRef.current) return;
+    channelRef.current.send({
+      type: 'broadcast',
+      event: 'typing',
+      payload: { sender: 'guest' },
+    });
+  }, []);
+
+  const timeAgo = (ts: string) => {
+    const diff = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
+    if (diff < 60) return 'now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return `${Math.floor(diff / 86400)}d ago`;
+  };
+
+  if (isAdminOrClient) return null;
+
+  if (state === 'closed') {
+    return (
+      <button
+        onClick={() => setState('form')}
+        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110"
+        style={{ background: '#d5f244', color: '#000' }}
+        aria-label="Open Live Chat"
+      >
+        <MessageSquare className="h-6 w-6" />
+      </button>
+    );
+  }
+
+  return (
+    <div className="fixed bottom-6 right-6 z-50 flex flex-col rounded-2xl shadow-2xl overflow-hidden"
+      style={{ width: '360px', maxHeight: '520px', background: '#111', border: '1px solid #333' }}>
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3" style={{ background: '#000', borderBottom: '1px solid #333' }}>
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-5 w-5" style={{ color: '#d5f244' }} />
+          <span className="text-sm font-semibold text-white">Live Chat</span>
+          {state === 'chat' && (
+            <span className="ml-1 h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+          )}
+        </div>
+        <button onClick={() => setState('closed')} className="text-gray-400 hover:text-white transition-colors">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {state === 'form' ? (
+        /* Pre-chat form */
+        <form onSubmit={handleFormSubmit} className="flex-1 overflow-auto p-4 space-y-3">
+          <p className="text-xs text-gray-400">Fill in your details to start chatting with us.</p>
+          <Input
+            placeholder="Name *"
+            value={formData.name}
+            onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
+            className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
+            maxLength={100}
+            required
+          />
+          <Input
+            type="email"
+            placeholder="Email *"
+            value={formData.email}
+            onChange={e => setFormData(p => ({ ...p, email: e.target.value }))}
+            className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
+            maxLength={255}
+            required
+          />
+          <Input
+            type="tel"
+            placeholder="Phone (optional)"
+            value={formData.phone}
+            onChange={e => setFormData(p => ({ ...p, phone: e.target.value }))}
+            className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
+            maxLength={20}
+          />
+          <select
+            value={formData.service_type}
+            onChange={e => setFormData(p => ({ ...p, service_type: e.target.value }))}
+            className="w-full rounded-md border border-gray-700 bg-black/50 px-3 py-2 text-sm text-white"
+          >
+            <option value="Website">Website</option>
+            <option value="Software">Software</option>
+            <option value="Automation">Automation</option>
+            <option value="Other">Other</option>
+          </select>
+          <Textarea
+            placeholder="Message (optional)"
+            value={formData.message}
+            onChange={e => setFormData(p => ({ ...p, message: e.target.value }))}
+            className="bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500 min-h-[60px]"
+            maxLength={1000}
+          />
+          <Button
+            type="submit"
+            disabled={submittingForm}
+            className="w-full text-sm font-medium"
+            style={{ background: '#d5f244', color: '#000' }}
+          >
+            {submittingForm ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Start Chat'}
+          </Button>
+        </form>
+      ) : (
+        /* Chat UI */
+        <>
+          <div className="flex-1 overflow-auto p-3 space-y-2" style={{ maxHeight: '360px', minHeight: '200px' }}>
+            {messages.length === 0 && (
+              <p className="text-xs text-gray-500 text-center mt-8">No messages yet. Say hello!</p>
+            )}
+            {messages.map(msg => (
+              <div key={msg.id} className={`flex ${msg.sender === 'guest' ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className="max-w-[75%] rounded-xl px-3 py-2 text-sm"
+                  style={{
+                    background: msg.sender === 'guest' ? '#d5f244' : '#222',
+                    color: msg.sender === 'guest' ? '#000' : '#fff',
+                  }}
+                >
+                  <p className="break-words whitespace-pre-wrap">{msg.message}</p>
+                  <p className="text-[10px] mt-1 opacity-60">{timeAgo(msg.created_at)}</p>
+                </div>
+              </div>
+            ))}
+            {typing && (
+              <div className="flex justify-start">
+                <div className="rounded-xl px-3 py-2 text-xs" style={{ background: '#222', color: '#aaa' }}>
+                  Admin is typing...
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+          <div className="flex items-center gap-2 p-3" style={{ borderTop: '1px solid #333' }}>
+            <Input
+              value={input}
+              onChange={e => { setInput(e.target.value); sendTyping(); }}
+              onKeyDown={handleKeyDown}
+              placeholder="Type a message..."
+              className="flex-1 bg-black/50 border-gray-700 text-white text-sm placeholder:text-gray-500"
+              maxLength={1000}
+            />
+            <button
+              onClick={sendMessage}
+              disabled={sending || !input.trim()}
+              className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors disabled:opacity-40"
+              style={{ background: '#d5f244', color: '#000' }}
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default LiveChat;

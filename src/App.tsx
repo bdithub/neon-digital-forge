@@ -21,6 +21,8 @@ import AccountingDashboard from "./pages/admin/AccountingDashboard.tsx";
 import ExpenseManagement from "./pages/admin/ExpenseManagement.tsx";
 import PaymentSettings from "./pages/admin/PaymentSettings.tsx";
 import WebsiteSettings from "./pages/admin/WebsiteSettings.tsx";
+import AdminLiveChat from "./pages/admin/LiveChat.tsx";
+import LiveChat from "./components/LiveChat.tsx";
 import ClientDashboard from "./pages/client/ClientDashboard.tsx";
 import ClientProjects from "./pages/client/ClientProjects.tsx";
 import ProjectDetail from "./pages/client/ProjectDetail.tsx";
@@ -52,6 +54,7 @@ const App = () => (
             <Route path="accounting" element={<AccountingDashboard />} />
             <Route path="payment-settings" element={<PaymentSettings />} />
             <Route path="website" element={<WebsiteSettings />} />
+            <Route path="live-chat" element={<AdminLiveChat />} />
           </Route>
 
           <Route path="/client" element={<ClientLayout />}>
@@ -63,6 +66,7 @@ const App = () => (
 
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <LiveChat />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
