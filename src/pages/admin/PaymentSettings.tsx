@@ -50,10 +50,15 @@ export default function PaymentSettings() {
       supabase.from('merchant_config').select('*'),
     ]);
     if (m) setMethods(m as any);
-    if (mc) {
+      if (mc) {
       setMerchantConfigs(mc as any);
       const bk = (mc as any[]).find((c: any) => c.provider === 'bkash');
       if (bk) setBkashConfig(bk);
+    }
+    // Load existing merchant logo from payment_methods
+    if (m) {
+      const bkashMethod = (m as any[]).find((pm: any) => pm.category === 'merchant' && pm.name === 'bKash');
+      if (bkashMethod?.logo_url) setMerchantLogoPreview(bkashMethod.logo_url);
     }
   };
 
