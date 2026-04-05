@@ -24,6 +24,7 @@ export type Database = {
           payment_number: string | null
           screenshot_url: string | null
           status: Database["public"]["Enums"]["payment_submission_status"]
+          submitted_data: Json
         }
         Insert: {
           amount?: number
@@ -34,6 +35,7 @@ export type Database = {
           payment_number?: string | null
           screenshot_url?: string | null
           status?: Database["public"]["Enums"]["payment_submission_status"]
+          submitted_data?: Json
         }
         Update: {
           amount?: number
@@ -44,6 +46,7 @@ export type Database = {
           payment_number?: string | null
           screenshot_url?: string | null
           status?: Database["public"]["Enums"]["payment_submission_status"]
+          submitted_data?: Json
         }
         Relationships: [
           {
@@ -59,7 +62,10 @@ export type Database = {
         Row: {
           client_id: string
           created_at: string
+          first_payment_amount: number
           id: string
+          paid_amount: number
+          payment_token: string
           payment_type: Database["public"]["Enums"]["payment_type"]
           project_id: string
           status: Database["public"]["Enums"]["invoice_status"]
@@ -68,7 +74,10 @@ export type Database = {
         Insert: {
           client_id: string
           created_at?: string
+          first_payment_amount?: number
           id?: string
+          paid_amount?: number
+          payment_token?: string
           payment_type?: Database["public"]["Enums"]["payment_type"]
           project_id: string
           status?: Database["public"]["Enums"]["invoice_status"]
@@ -77,7 +86,10 @@ export type Database = {
         Update: {
           client_id?: string
           created_at?: string
+          first_payment_amount?: number
           id?: string
+          paid_amount?: number
+          payment_token?: string
           payment_type?: Database["public"]["Enums"]["payment_type"]
           project_id?: string
           status?: Database["public"]["Enums"]["invoice_status"]
@@ -104,25 +116,31 @@ export type Database = {
         Row: {
           account_number: string
           created_at: string
+          custom_fields: Json
           id: string
           instructions: string | null
           is_active: boolean
+          method_type: string
           name: string
         }
         Insert: {
           account_number?: string
           created_at?: string
+          custom_fields?: Json
           id?: string
           instructions?: string | null
           is_active?: boolean
+          method_type?: string
           name: string
         }
         Update: {
           account_number?: string
           created_at?: string
+          custom_fields?: Json
           id?: string
           instructions?: string | null
           is_active?: boolean
+          method_type?: string
           name?: string
         }
         Relationships: []
@@ -160,6 +178,7 @@ export type Database = {
           client_id: string
           created_at: string
           description: string | null
+          first_payment_amount: number
           id: string
           last_update_note: string | null
           payment_type: Database["public"]["Enums"]["payment_type"]
@@ -174,6 +193,7 @@ export type Database = {
           client_id: string
           created_at?: string
           description?: string | null
+          first_payment_amount?: number
           id?: string
           last_update_note?: string | null
           payment_type?: Database["public"]["Enums"]["payment_type"]
@@ -188,6 +208,7 @@ export type Database = {
           client_id?: string
           created_at?: string
           description?: string | null
+          first_payment_amount?: number
           id?: string
           last_update_note?: string | null
           payment_type?: Database["public"]["Enums"]["payment_type"]
