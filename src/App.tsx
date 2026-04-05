@@ -45,6 +45,7 @@ const App = () => (
             <Route path="invoices" element={<InvoiceList />} />
             <Route path="payments" element={<PaymentManagement />} />
             <Route path="accounting" element={<AccountingDashboard />} />
+            <Route path="payment-settings" element={<PaymentSettings />} />
           </Route>
 
           <Route path="/client" element={<ClientLayout />}>

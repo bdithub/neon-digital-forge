@@ -23,6 +23,7 @@ const items = [
   { title: 'Invoices', url: '/admin/invoices', icon: FileText },
   { title: 'Payments', url: '/admin/payments', icon: CreditCard },
   { title: 'Accounting', url: '/admin/accounting', icon: BarChart3 },
+  { title: 'Payment Settings', url: '/admin/payment-settings', icon: Settings },
 ];
 
 export function AdminSidebar() {
