@@ -1,60 +1,124 @@
 
 
-# Upgrade Live Chat System — Minimize, Message Preview, Smart Shortcodes
+# Chat Settings Panel — Admin Dashboard
 
 ## Overview
 
-Enhance both the visitor chat widget and admin chat dashboard with minimize/restore, message preview popups, and smart shortcode autocomplete suggestions.
+Add a comprehensive "Chat Settings" page at `/admin/chat-settings` where admin can configure the live chat system: pre-chat form fields, departments, auto messages, behavior, notifications, shortcuts, and UI appearance. Settings stored in a new `chat_settings` table (single JSON row) and `chat_departments` table.
 
-## Changes
+## Database Changes (1 Migration)
 
-### 1. Update `src/components/LiveChat.tsx` — Visitor Widget
+### New Tables
 
-**Minimize/Restore:**
-- Add new state `'minimized'` to `ChatState` type (becomes `'closed' | 'form' | 'chat' | 'minimized'`)
-- Add a minimize button (Minus icon) next to the close (X) button in the chat header
-- When minimized: hide chat window, show the floating bubble with an unread badge count
-- Track `unreadWhileMinimized` counter — increments when new admin messages arrive while minimized
-- Clicking the bubble restores to `'chat'` state and resets unread count
+**`chat_settings`** — Single-row config store
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid PK | Single row |
+| prechat_enabled | boolean | Default true |
+| prechat_fields | jsonb | Array of field configs (label, type, placeholder, required, order) |
+| departments_enabled | boolean | Default false |
+| welcome_message | text | Auto greeting |
+| auto_reply | text | Auto reply when admin unavailable |
+| chat_enabled | boolean | Default true |
+| offline_message | text | Shown when chat disabled |
+| auto_close_minutes | integer | 0 = disabled |
+| browser_notifications | boolean | Default true |
+| sound_notifications | boolean | Default true |
+| button_text | text | FAB label |
+| button_position | text | 'right' or 'left' |
+| theme_color | text | Default '#d5f244' |
 
-**Message Preview Popup:**
-- When minimized and a new admin message arrives, show a small toast-style popup above the FAB
-- Shows sender label ("Support") + truncated message (2 lines max)
-- Auto-hides after 3 seconds using a timeout
-- Styled as a dark card with neon accent border, positioned above the chat bubble
+RLS: Admin ALL, anon/authenticated SELECT.
 
-**Auto-focus input:**
-- Add `autoFocus` on the chat input field, plus a `useEffect` to focus when transitioning to chat state
+**`chat_departments`** — Department list
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid PK | |
+| name | text | e.g. Sales, Support |
+| sort_order | integer | Default 0 |
 
-### 2. Update `src/pages/admin/LiveChat.tsx` — Admin Dashboard
+RLS: Admin ALL, anon SELECT.
 
-**Smart Shortcode Suggestions:**
-- Add state: `shortcodeSuggestions` array and `selectedSuggestionIndex` number
-- On input change, detect `#` followed by 2+ characters using regex (`/#(\w{2,})$/`)
-- Filter `quickReplies` where shortcode starts with the typed prefix (case-insensitive)
-- Render a floating suggestion dropdown above the input field (max 5 items)
-- Each suggestion shows `#shortcode` and a truncated preview of the full message
-- Click a suggestion OR press Tab/Enter when suggestion is highlighted to replace the `#prefix` with the full shortcode message
-- Arrow keys navigate suggestions; Escape dismisses
-- Styled with dark background (#111), neon highlight on selected item
+### Modify `chats` table
+- Add column `department_id` (uuid, nullable, FK → chat_departments)
 
-**Shortcode Management — Add Edit:**
-- Add an "edit" mode to existing quick reply cards — click an edit icon to inline-edit the shortcode and message
-- Save via upsert, cancel restores original values
+### Seed default settings
+Insert one default row into `chat_settings` with sensible defaults and default prechat_fields JSON:
+```json
+[
+  {"id":"name","label":"Name","type":"text","placeholder":"Your name","required":true,"order":0},
+  {"id":"email","label":"Email","type":"email","placeholder":"Your email","required":true,"order":1},
+  {"id":"phone","label":"Phone","type":"number","placeholder":"Phone number","required":false,"order":2},
+  {"id":"service_type","label":"Service Type","type":"dropdown","placeholder":"Select service","required":true,"order":3,"options":["Website","Software","Automation","Other"]},
+  {"id":"message","label":"Message","type":"textarea","placeholder":"How can we help?","required":false,"order":4}
+]
+```
 
-### 3. No Database Changes
+## New Files
 
-All features are purely frontend UX improvements. No new tables or columns needed.
+### 1. `src/pages/admin/ChatSettings.tsx`
 
-## Files
+Tabbed settings page with sections:
 
-1. **Update** `src/components/LiveChat.tsx` — Add minimize state, unread badge, message preview popup, auto-focus
-2. **Update** `src/pages/admin/LiveChat.tsx` — Add smart shortcode suggestion dropdown with keyboard nav, edit quick replies
+- **Pre-Chat Form**: Toggle enable/disable. List of fields with inline editing (label, type, placeholder, required toggle, reorder via up/down buttons). Add/remove fields.
+- **Departments**: CRUD list. Enable/disable department dropdown in pre-chat form.
+- **Auto Messages**: Welcome message and auto-reply textareas.
+- **Behavior**: Chat enable/disable toggle, offline message, auto-close minutes input.
+- **Notifications**: Browser and sound notification toggles.
+- **Quick Replies**: Existing shortcode management (moved from LiveChat admin page or duplicated).
+- **Appearance**: Button text, position (left/right radio), theme color input.
+
+All settings fetched via `useQuery` from `chat_settings` table, saved via UPDATE on change/save button.
+
+### 2. `src/hooks/useChatSettings.ts`
+
+Shared hook that fetches `chat_settings` row + `chat_departments`. Used by both the admin settings page and the visitor `LiveChat.tsx` widget to dynamically render the correct form fields and behavior.
+
+## Updated Files
+
+### 3. `src/components/LiveChat.tsx`
+
+- Import `useChatSettings` hook
+- If `chat_enabled` is false, show nothing (or offline message on FAB click)
+- Dynamically render pre-chat form fields from `prechat_fields` JSON (instead of hardcoded fields)
+- If `departments_enabled`, add department dropdown from `chat_departments`
+- Apply `button_position` (left/right), `theme_color`, `button_text` from settings
+- Show `welcome_message` as first system message when chat starts
+- Store selected `department_id` in the `chats` row on creation
+
+### 4. `src/pages/admin/LiveChat.tsx`
+
+- Remove the quick replies management section (moved to Chat Settings)
+- Keep the shortcode suggestion/autocomplete in chat input (reads from same `chat_quick_replies` table)
+- Show department badge on each chat in the list
+
+### 5. `src/components/dashboard/AdminSidebar.tsx`
+
+- Add "Chat Settings" nav item with Settings icon → `/admin/chat-settings`
+
+### 6. `src/App.tsx`
+
+- Add route `/admin/chat-settings` → ChatSettings component
+
+### 7. `src/integrations/supabase/types.ts`
+
+- Will be auto-updated after migration
 
 ## Technical Notes
 
-- Message preview popup uses a simple `useState` + `setTimeout(3000)` pattern, not the sonner toast (to control positioning near the FAB)
-- Shortcode matching regex: `/#(\w{2,})$/` applied to current input value on every change
-- Keyboard navigation for suggestions: ArrowUp/ArrowDown change `selectedSuggestionIndex`, Enter/Tab selects, Escape closes
-- Minimize state persists only in-memory (not localStorage) — refreshing page restores full chat view if session is active
+- Pre-chat field builder uses a simple array of objects in JSONB — no separate table needed for dynamic fields
+- Field reordering uses up/down buttons (no drag-and-drop library to keep it simple)
+- Department assignment to specific admins is deferred (would require a junction table + admin user list) — for now departments are tags on chats that admin can filter by
+- `chat_settings` is always a single row; queries use `.single()` or `.limit(1)`
+- The visitor widget fetches settings with the anon role (SELECT policy allows it)
+
+## Files Summary
+
+1. **Migration SQL** — `chat_settings` table, `chat_departments` table, add `department_id` to `chats`, seed defaults
+2. **Create** `src/hooks/useChatSettings.ts`
+3. **Create** `src/pages/admin/ChatSettings.tsx`
+4. **Update** `src/components/LiveChat.tsx` — Dynamic form fields, departments, behavior settings
+5. **Update** `src/pages/admin/LiveChat.tsx` — Remove quick reply management, add department badges
+6. **Update** `src/components/dashboard/AdminSidebar.tsx` — Add Chat Settings nav
+7. **Update** `src/App.tsx` — Add route
 
