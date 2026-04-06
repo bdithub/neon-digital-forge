@@ -1,54 +1,23 @@
 
 
-# Fix & Improve Project Delete with Confirmation Modal
+# Fix Project Delete: Foreign Key Constraint Error
 
-## What Changes
+## Problem
 
-In `src/pages/admin/ProjectList.tsx`, replace the direct `handleDelete` call with a confirmation dialog that requires typing "DELETE" before the action executes.
+Deleting a project fails with: *"update or delete on table 'invoices' violates foreign key constraint 'bkash_payment_sessions_invoice_id_fkey'"*
 
-## Technical Details
+The chain: `projects` -> `invoices` (CASCADE) -> but `bkash_payment_sessions.invoice_id` references `invoices(id)` with **NO CASCADE**, blocking the delete.
 
-**File: `src/pages/admin/ProjectList.tsx`**
+## Solution
 
-1. **Add state variables** (~line 36 area):
-   - `deleteDialogOpen: boolean`
-   - `deleteTarget: Project | null`
-   - `deleteConfirmText: string`
+**Database migration** to alter the foreign key on `bkash_payment_sessions.invoice_id` to add `ON DELETE CASCADE`:
 
-2. **Update delete button** (line 207): Instead of calling `handleDelete(p.id)` directly, open the confirmation dialog:
-   ```tsx
-   onClick={() => { setDeleteTarget(p); setDeleteConfirmText(''); setDeleteDialogOpen(true); }}
-   ```
+```sql
+ALTER TABLE public.bkash_payment_sessions
+  DROP CONSTRAINT bkash_payment_sessions_invoice_id_fkey,
+  ADD CONSTRAINT bkash_payment_sessions_invoice_id_fkey
+    FOREIGN KEY (invoice_id) REFERENCES public.invoices(id) ON DELETE CASCADE;
+```
 
-3. **Update `handleDelete`** (lines 109-113): Add error handling, only proceed if target exists:
-   ```tsx
-   const handleDelete = async () => {
-     if (!deleteTarget) return;
-     const { error } = await supabase.from('projects').delete().eq('id', deleteTarget.id);
-     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
-     toast({ title: 'Project deleted' });
-     setDeleteDialogOpen(false);
-     setDeleteTarget(null);
-     fetchData();
-   };
-   ```
-
-4. **Add Delete Confirmation Dialog** (after the Refund Dialog, ~line 299):
-   - Dark modal with red warning styling
-   - Shows project title being deleted
-   - Warning text: "This action cannot be undone. Please type DELETE to confirm."
-   - Input field that must exactly match "DELETE"
-   - Cancel button + Delete button (destructive variant, disabled until input === "DELETE")
-   - AlertTriangle icon for visual warning
-
-## Summary
-
-| Change | Detail |
-|--------|--------|
-| 3 new state vars | `deleteDialogOpen`, `deleteTarget`, `deleteConfirmText` |
-| Delete button | Opens modal instead of instant delete |
-| New dialog | Type "DELETE" confirmation with red warning styling |
-| Error handling | Proper error toast on delete failure |
-
-Single file change: `src/pages/admin/ProjectList.tsx`
+No code changes needed. Single migration fixes the issue.
 
