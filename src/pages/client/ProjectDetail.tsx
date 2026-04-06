@@ -132,19 +132,13 @@ export default function ProjectDetail() {
               </div>
             )}
 
-            {!isCancelled && (
-              <div className="flex gap-2">
-                {invoice.status !== 'paid' && !secondPaymentLocked && (
-                  <Link to={`/client/payment/${invoice.id}`}>
-                    <Button className="neon-glow"><CreditCard className="mr-2 h-4 w-4" /> Make Payment</Button>
-                  </Link>
-                )}
-                {invoice.payment_token && (
-                  <Button variant="outline" onClick={copyPaymentLink}>
-                    <Copy className="mr-2 h-4 w-4" /> Copy Payment Link
-                  </Button>
-                )}
-              </div>
+            {!isCancelled && invoice.status !== 'paid' && !secondPaymentLocked && invoice.payment_token && (
+              <Button 
+                className="w-full neon-glow" 
+                onClick={() => navigate(`/pay/${invoice.payment_token}`)}
+              >
+                <Zap className="mr-2 h-4 w-4" /> Make Payment
+              </Button>
             )}
           </CardContent>
         </Card>
