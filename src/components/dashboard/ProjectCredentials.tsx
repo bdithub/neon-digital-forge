@@ -161,10 +161,24 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
         <Button size="sm" onClick={openAdd}><Plus className="mr-1 h-4 w-4" /> Add</Button>
       </CardHeader>
       <CardContent className="space-y-3">
-        {credentials.length === 0 && (
-          <p className="text-muted-foreground text-sm text-center py-4">No credentials stored yet</p>
+        <div className="flex gap-2 mb-2">
+          {(['all', 'admin', 'client'] as const).map(f => (
+            <button key={f} onClick={() => setRoleFilter(f)}
+              className={`text-xs px-3 py-1 rounded-full border transition-colors capitalize ${roleFilter === f ? 'bg-primary/20 text-primary border-primary/50' : 'bg-secondary text-muted-foreground border-border hover:border-primary/50'}`}>
+              {f === 'all' ? 'All' : f === 'admin' ? '👨‍💼 Admin' : '👤 Client'}
+            </button>
+          ))}
+        </div>
+        {credentials.filter(c => {
+          if (roleFilter === 'all') return true;
+          return (creatorRoles[c.created_by] || 'client') === roleFilter;
+        }).length === 0 && (
+          <p className="text-muted-foreground text-sm text-center py-4">No credentials found</p>
         )}
-        {credentials.map((c) => {
+        {credentials.filter(c => {
+          if (roleFilter === 'all') return true;
+          return (creatorRoles[c.created_by] || 'client') === roleFilter;
+        }).map((c) => {
           const pwd = c.password_encrypted ? atob(c.password_encrypted) : '';
           const shown = showPasswords[c.id];
           return (
