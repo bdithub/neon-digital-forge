@@ -1,113 +1,69 @@
 
 
-# Project Credential Management System
+# Fix Payment Status Behavior in Client Portal
 
-## Overview
-Add a secure credential storage system per project, accessible by both admin and client, with visibility controls, password masking, and copy-to-clipboard functionality.
+## Problem
+1. After manual payment, client sees "Make Payment" still — no pending state shown
+2. After bKash payment redirect, user may lose session (logout)
+3. No duplicate payment prevention
+4. ThankYou page navigates away from client portal context
 
-## Database
+## Changes
 
-### Migration: `project_credentials` table
+### 1. `src/pages/client/ProjectDetail.tsx` — Smart Payment Status UI
 
-```sql
-CREATE TABLE public.project_credentials (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  project_id uuid NOT NULL,
-  title text NOT NULL,
-  email text NOT NULL DEFAULT '',
-  username text NOT NULL DEFAULT '',
-  password_encrypted text NOT NULL DEFAULT '',
-  url text NOT NULL DEFAULT '',
-  notes text NOT NULL DEFAULT '',
-  visibility text NOT NULL DEFAULT 'shared',  -- 'admin_only' | 'shared'
-  tags text[] NOT NULL DEFAULT '{}',
-  created_by uuid NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
+Update the invoice section (lines 116-178) to check for pending payments and show contextual UI:
 
-ALTER TABLE public.project_credentials ENABLE ROW LEVEL SECURITY;
+- **Fetch pending payments**: Query `invoice_payments` for any `pending` status records for this invoice
+- **Conditional rendering**:
+  - `invoice.status === 'paid'` → Show green "Payment Completed" card
+  - Has pending payments → Show yellow "Payment Pending Approval" card with message: "Your payment is under review. Please wait for admin approval."
+  - `invoice.status === 'unpaid'` or `'partial'` with no pending payments → Show "Make Payment" button
+- **Disable duplicate**: If pending payment exists, hide the Make Payment button entirely
 
--- Admin full access
-CREATE POLICY "Admin full access on credentials"
-  ON public.project_credentials FOR ALL TO authenticated
-  USING (has_role(auth.uid(), 'admin'))
-  WITH CHECK (has_role(auth.uid(), 'admin'));
+### 2. `src/pages/client/PaymentPage.tsx` — Fix Post-Payment Navigation
 
--- Client can view shared credentials for own projects
-CREATE POLICY "Client can view shared credentials"
-  ON public.project_credentials FOR SELECT TO authenticated
-  USING (
-    visibility = 'shared'
-    AND project_id IN (SELECT id FROM public.projects WHERE client_id = auth.uid())
-  );
+- After manual payment submission (line 112), navigate to `/client/projects/{projectId}` instead of `/thank-you` — keeps client in their portal, no session loss
+- Show a success toast: "Payment submitted! Awaiting admin approval."
+- Need to fetch project_id from the invoice data (already available via `invoice.projects`)
 
--- Client can insert credentials for own projects
-CREATE POLICY "Client can insert credentials"
-  ON public.project_credentials FOR INSERT TO authenticated
-  WITH CHECK (
-    created_by = auth.uid()
-    AND project_id IN (SELECT id FROM public.projects WHERE client_id = auth.uid())
-  );
+### 3. `src/pages/BkashCallbackPage.tsx` — Fix Post-bKash Navigation
 
--- Client can update own credentials (shared only)
-CREATE POLICY "Client can update own credentials"
-  ON public.project_credentials FOR UPDATE TO authenticated
-  USING (
-    created_by = auth.uid()
-    AND project_id IN (SELECT id FROM public.projects WHERE client_id = auth.uid())
-  )
-  WITH CHECK (
-    created_by = auth.uid()
-    AND project_id IN (SELECT id FROM public.projects WHERE client_id = auth.uid())
-  );
+- For logged-in users, redirect to `/client/dashboard` instead of `/thank-you` (lines ~60-70)
+- bKash payments are auto-verified by the edge function, so status is already `paid` — no pending state needed
 
--- Client can delete own credentials
-CREATE POLICY "Client can delete own credentials"
-  ON public.project_credentials FOR DELETE TO authenticated
-  USING (
-    created_by = auth.uid()
-    AND project_id IN (SELECT id FROM public.projects WHERE client_id = auth.uid())
-  );
+### 4. `src/pages/client/PaymentPage.tsx` — Prevent Duplicate Payment
 
--- Updated_at trigger
-CREATE TRIGGER update_project_credentials_updated_at
-  BEFORE UPDATE ON public.project_credentials
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at();
-```
+- On load, check for existing `pending` payments for this invoice
+- If found, show "Payment Pending" message and disable the form
+- Block both manual and bKash payment options
 
-**Security note**: Passwords will be base64-encoded for basic obfuscation in the database. True encryption would require an edge function with a secret key -- we'll use base64 as a practical first step and can upgrade later.
+### 5. `src/pages/ThankYouPage.tsx` — Add Login Link
 
-## New Component: `ProjectCredentials.tsx`
-
-**Location**: `src/components/dashboard/ProjectCredentials.tsx`
-
-Shared component used by both admin and client views. Props: `projectId`, `isAdmin`.
-
-Features:
-- Fetches credentials from `project_credentials` table filtered by project
-- **Add/Edit dialog** with fields: Title, Email, Username, Password, URL, Notes, Tags (multi-select chips: Hosting/Domain/Website/API), Visibility toggle (admin only -- shown only to admin)
-- **Card layout** displaying each credential with masked password (`••••••••`)
-- **Show/Hide password** toggle button per card
-- **Copy buttons** for email, password, URL with "Copied!" toast feedback
-- **Edit/Delete** buttons (admin sees all; client sees only their own)
-- Passwords encoded with `btoa()` on save, decoded with `atob()` on display
-
-## File Changes
-
-| File | Change |
-|------|--------|
-| `src/components/dashboard/ProjectCredentials.tsx` | **New** - Credential CRUD component |
-| `src/pages/client/ProjectDetail.tsx` | Add `<ProjectCredentials projectId={id} isAdmin={false} />` section |
-| `src/pages/admin/ProjectList.tsx` | Add credentials dialog/section accessible per project |
-| `src/integrations/supabase/types.ts` | Auto-updated after migration |
-| Migration SQL | New `project_credentials` table with RLS |
+- Add a "Go to Dashboard" link for logged-in users so they can easily return
 
 ## Technical Details
 
-- Tags stored as `text[]` array, rendered as colored badges
-- Visibility: `admin_only` credentials hidden from client queries via RLS
-- Copy uses `navigator.clipboard.writeText()` with sonner toast
-- Password toggle uses local state per credential card
-- Component uses `supabase.from('project_credentials' as any)` until types regenerate
+**New query in ProjectDetail.tsx:**
+```typescript
+const [pendingPayments, setPendingPayments] = useState<any[]>([]);
+// In useEffect:
+supabase.from('invoice_payments').select('id, status, amount')
+  .eq('invoice_id', data.id).eq('status', 'pending')
+  .then(({ data: pp }) => setPendingPayments(pp || []));
+```
+
+**Conditional logic:**
+```typescript
+const hasPendingPayment = pendingPayments.length > 0;
+const showMakePayment = !isCancelled && invoice.status !== 'paid' && !secondPaymentLocked && !hasPendingPayment;
+```
+
+**Files modified:** 4 files
+- `src/pages/client/ProjectDetail.tsx`
+- `src/pages/client/PaymentPage.tsx`
+- `src/pages/BkashCallbackPage.tsx`
+- `src/pages/ThankYouPage.tsx`
+
+No database changes needed — all logic uses existing tables and statuses.
 
