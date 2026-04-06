@@ -10,7 +10,7 @@ const TechStack = () => {
   const { data: techs } = useSiteTable<{ id: string; name: string; icon_url: string; sort_order: number }>("site_tech_stack");
 
   return (
-    <section className="relative py-32">
+    <section className="relative py-20">
       <div ref={ref} className="mx-auto max-w-5xl px-6">
         <div className="mb-16 text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">Tech Stack</p>

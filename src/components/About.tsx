@@ -17,7 +17,7 @@ const About = () => {
   const { data: about } = useSiteContent("about", defaultAbout);
 
   return (
-    <section id="about" className="relative py-32">
+    <section id="about" className="relative py-20">
       <div ref={ref} className="mx-auto max-w-5xl px-6">
         <div className="grid items-center gap-20 lg:grid-cols-2">
           <div className={`transition-all duration-700 ${isVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}>

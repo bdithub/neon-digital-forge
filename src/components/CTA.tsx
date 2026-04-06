@@ -15,7 +15,7 @@ const CTA = () => {
   const { data: cta } = useSiteContent("cta", defaultCta);
 
   return (
-    <section className="relative py-32">
+    <section className="relative py-20">
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="h-[300px] w-[500px] rounded-full bg-primary/[0.04] blur-[120px]" />
       </div>

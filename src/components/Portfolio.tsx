@@ -16,7 +16,7 @@ const Portfolio = () => {
   const { data: projects } = useSiteTable<{ id: string; title: string; category: string; image_url: string; project_link: string; sort_order: number }>("site_portfolio");
 
   return (
-    <section id="portfolio" className="relative py-32">
+    <section id="portfolio" className="relative py-20">
       <div ref={ref} className="mx-auto max-w-6xl px-6">
         <div className="mb-16 text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">Portfolio</p>

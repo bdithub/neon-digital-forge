@@ -42,7 +42,7 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="relative py-32">
+    <section id="contact" className="relative py-20">
       <div ref={ref} className="mx-auto max-w-5xl px-6">
         <div className="mb-16 text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">Contact</p>
