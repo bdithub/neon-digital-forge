@@ -135,6 +135,10 @@ export default function AdminLiveChat() {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats' }, () => {
         queryClient.invalidateQueries({ queryKey: ['admin-chats'] });
       })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_messages' }, (payload) => {
+        const deletedId = (payload.old as any)?.id;
+        if (deletedId) setMessages(prev => prev.filter(m => m.id !== deletedId));
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [selectedChatId, soundEnabled, queryClient]);
