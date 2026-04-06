@@ -1,23 +1,18 @@
 
 
-# Fix Project Delete: Foreign Key Constraint Error
+# Reduce Hero Section Spacing
 
 ## Problem
-
-Deleting a project fails with: *"update or delete on table 'invoices' violates foreign key constraint 'bkash_payment_sessions_invoice_id_fkey'"*
-
-The chain: `projects` -> `invoices` (CASCADE) -> but `bkash_payment_sessions.invoice_id` references `invoices(id)` with **NO CASCADE**, blocking the delete.
+The hero section has excessive vertical padding/gaps — large empty black areas above the content (between navbar and hero) and below it (between hero and services section).
 
 ## Solution
 
-**Database migration** to alter the foreign key on `bkash_payment_sessions.invoice_id` to add `ON DELETE CASCADE`:
+**File: `src/components/Hero.tsx` (line 21)**
 
-```sql
-ALTER TABLE public.bkash_payment_sessions
-  DROP CONSTRAINT bkash_payment_sessions_invoice_id_fkey,
-  ADD CONSTRAINT bkash_payment_sessions_invoice_id_fkey
-    FOREIGN KEY (invoice_id) REFERENCES public.invoices(id) ON DELETE CASCADE;
-```
+Reduce the vertical padding on the hero section container:
 
-No code changes needed. Single migration fixes the issue.
+- Change `min-h-screen` → remove it (let content define height)
+- Change `py-32 lg:py-40` → `py-20 lg:py-24` (line 37)
+
+This will tighten the space above and below the hero content, eliminating the large black gaps visible in the screenshots.
 
