@@ -384,10 +384,10 @@ export default function PublicPaymentPage() {
                             size="lg"
                             className="neon-glow"
                             disabled={bkashLoading}
-                            onClick={async () => {
+                          onClick={async () => {
                               setBkashLoading(true);
                               try {
-                                const callbackUrl = `${window.location.origin}/bkash-callback?invoice_id=${invoice.id}`;
+                                const callbackUrl = `${window.location.origin}/bkash-callback`;
                                 const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
                                 const res = await fetch(`https://${projectId}.supabase.co/functions/v1/bkash-payment`, {
                                   method: 'POST',

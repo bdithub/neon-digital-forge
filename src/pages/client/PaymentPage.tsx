@@ -6,25 +6,76 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Upload, Send } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { Upload, Send, Zap } from 'lucide-react';
+import { toast as sonnerToast } from 'sonner';
 
-interface PaymentMethod { id: string; name: string; account_number: string; instructions: string; }
+interface PaymentMethod { id: string; name: string; account_number: string; instructions: string; category: string; method_type: string; }
 
 export default function PaymentPage() {
   const { invoiceId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const [invoice, setInvoice] = useState<any>(null);
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [form, setForm] = useState({ amount: '', payment_method: '', payment_number: '' });
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
+  const [bkashStatus, setBkashStatus] = useState<{ enabled: boolean; configured: boolean } | null>(null);
+  const [bkashLoading, setBkashLoading] = useState(false);
 
   useEffect(() => {
     if (!invoiceId) return;
     supabase.from('invoices').select('*, projects(title, tracking_id)').eq('id', invoiceId).single().then(({ data }) => setInvoice(data));
     supabase.from('payment_methods').select('*').eq('is_active', true).then(({ data }) => { if (data) setMethods(data as PaymentMethod[]); });
+
+    // Check bKash status
+    const checkBkash = async () => {
+      try {
+        const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+        const res = await fetch(`https://${projectId}.supabase.co/functions/v1/bkash-payment`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'status' }),
+        });
+        const statusData = await res.json();
+        if (statusData.enabled !== undefined) setBkashStatus(statusData);
+      } catch { /* bKash not available */ }
+    };
+    checkBkash();
   }, [invoiceId]);
+
+  const handleBkashPay = async () => {
+    if (!invoice) return;
+    setBkashLoading(true);
+    try {
+      const dueAmount = Number(invoice.total_amount) - Number(invoice.paid_amount);
+      const callbackUrl = `${window.location.origin}/bkash-callback`;
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/bkash-payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create',
+          invoice_id: invoice.id,
+          amount: dueAmount,
+          callback_url: callbackUrl,
+          user_id: user?.id || null,
+        }),
+      });
+      const data = await res.json();
+      if (data.bkashURL) {
+        window.location.href = data.bkashURL;
+      } else {
+        sonnerToast.error(data.error || 'Failed to initiate bKash payment');
+        setBkashLoading(false);
+      }
+    } catch (err: any) {
+      sonnerToast.error(err.message || 'Error initiating payment');
+      setBkashLoading(false);
+    }
+  };
 
   const handleSubmit = async () => {
     if (!form.amount || !form.payment_method) {
@@ -63,21 +114,46 @@ export default function PaymentPage() {
 
   if (!invoice) return <div className="text-muted-foreground">Loading...</div>;
 
+  const dueAmount = Number(invoice.total_amount) - Number(invoice.paid_amount);
   const selectedMethod = methods.find((m) => m.name === form.payment_method);
+  const hasMerchantBkash = methods.some(m => m.category === 'merchant') && bkashStatus?.configured;
+  const manualMethods = methods.filter(m => m.category !== 'merchant');
 
   return (
     <div className="space-y-6 max-w-lg">
       <h1 className="text-2xl font-bold text-foreground">Make Payment</h1>
       <p className="text-muted-foreground">Project: <span className="text-primary">{invoice.projects?.title}</span></p>
-      <p className="text-foreground">Amount Due: <span className="text-2xl font-bold text-primary">৳{Number(invoice.total_amount).toLocaleString()}</span></p>
+      <p className="text-foreground">Amount Due: <span className="text-2xl font-bold text-primary">৳{dueAmount.toLocaleString()}</span></p>
 
+      {/* bKash Merchant Payment */}
+      {hasMerchantBkash && dueAmount > 0 && (
+        <Card className="bg-card border-primary/30">
+          <CardContent className="pt-6 text-center space-y-4">
+            <Zap className="h-12 w-12 text-primary mx-auto" />
+            <div>
+              <p className="text-foreground font-medium text-lg">Pay with bKash</p>
+              <div className="flex items-center justify-center gap-2 mt-1">
+                <span className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse" />
+                <p className="text-sm text-green-400 font-medium">Connected</p>
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">Instant & Secure Payment via bKash Merchant</p>
+            </div>
+            <Button size="lg" className="neon-glow" disabled={bkashLoading} onClick={handleBkashPay}>
+              <Zap className="mr-2 h-4 w-4" />
+              {bkashLoading ? 'Redirecting to bKash...' : `Pay Now — ৳${dueAmount.toLocaleString()}`}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Manual Payment */}
       <Card className="bg-card border-border/50">
-        <CardHeader><CardTitle className="text-foreground">Payment Details</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-foreground">Manual Payment</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <Select value={form.payment_method} onValueChange={(v) => setForm({ ...form, payment_method: v })}>
             <SelectTrigger className="bg-secondary border-border"><SelectValue placeholder="Select Payment Method" /></SelectTrigger>
             <SelectContent>
-              {methods.map((m) => <SelectItem key={m.id} value={m.name} className="capitalize">{m.name}</SelectItem>)}
+              {manualMethods.map((m) => <SelectItem key={m.id} value={m.name} className="capitalize">{m.name}</SelectItem>)}
             </SelectContent>
           </Select>
 
