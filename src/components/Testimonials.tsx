@@ -11,7 +11,7 @@ const Testimonials = () => {
   }>("site_testimonials");
 
   return (
-    <section id="testimonials" className="relative py-32">
+    <section id="testimonials" className="relative py-20">
       <div ref={ref} className="mx-auto max-w-6xl px-6">
         <div className="mb-16 text-center">
           <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-primary">Testimonials</p>

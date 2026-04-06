@@ -12,9 +12,9 @@ const HowWeWork = () => {
   const { ref, isVisible } = useScrollAnimation();
 
   return (
-    <section id="process" className="relative py-32">
+    <section id="process" className="relative py-20">
       <div ref={ref} className="mx-auto max-w-6xl px-6">
-        <div className="mb-20 text-center">
+        <div className="mb-14 text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary">
             Process
           </p>
