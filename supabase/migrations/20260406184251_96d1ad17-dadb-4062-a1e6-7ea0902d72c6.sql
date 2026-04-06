@@ -1,0 +1,1 @@
+ALTER TABLE public.project_credentials ADD COLUMN created_by_role text NOT NULL DEFAULT 'client';

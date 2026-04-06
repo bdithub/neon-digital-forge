@@ -577,6 +577,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          created_by_role: string
           email: string
           id: string
           notes: string
@@ -592,6 +593,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by: string
+          created_by_role?: string
           email?: string
           id?: string
           notes?: string
@@ -607,6 +609,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string
+          created_by_role?: string
           email?: string
           id?: string
           notes?: string

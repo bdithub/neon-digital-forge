@@ -185,7 +185,7 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
                     <Badge variant="outline" className="text-[10px] border-primary/50 text-primary">Admin Only</Badge>
                   )}
                   {(() => {
-                    const role = creatorRoles[c.created_by] || 'client';
+                    const role = c.created_by_role || 'client';
                     return role === 'admin' ? (
                       <span className="text-[10px] px-1.5 py-0.5 rounded border bg-[#d5f244]/20 text-[#d5f244] border-[#d5f244]/30">👨‍💼 Admin</span>
                     ) : (
