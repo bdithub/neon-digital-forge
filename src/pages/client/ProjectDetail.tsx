@@ -29,6 +29,7 @@ export default function ProjectDetail() {
       setInvoice(data);
       if (data) {
         supabase.from('refunds').select('*').eq('invoice_id', data.id).order('created_at', { ascending: false }).then(({ data: r }) => setRefunds(r || []));
+        supabase.from('invoice_payments').select('id, status, amount').eq('invoice_id', data.id).eq('status', 'pending').then(({ data: pp }) => setPendingPayments(pp || []));
       }
     });
     // Fetch existing review
