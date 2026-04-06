@@ -355,10 +355,19 @@ export default function AdminLiveChat() {
           <ScrollArea className="flex-1 p-3 md:p-4">
             <div className="space-y-2">
               {messages.map(msg => (
-                <div key={msg.id} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[80%] md:max-w-[70%] rounded-xl px-3 py-2 text-sm ${msg.sender === 'admin' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
-                    <p className="break-words whitespace-pre-wrap">{msg.message}</p>
-                    <p className="text-[10px] mt-1 opacity-60">{timeAgo(msg.created_at)}</p>
+                <div key={msg.id} className={`group flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                  <div className="relative max-w-[80%] md:max-w-[70%]">
+                    <div className={`rounded-xl px-3 py-2 text-sm ${msg.sender === 'admin' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
+                      <p className="break-words whitespace-pre-wrap">{msg.message}</p>
+                      <p className="text-[10px] mt-1 opacity-60">{timeAgo(msg.created_at)}</p>
+                    </div>
+                    <button
+                      onClick={() => setDeletingMsgId(msg.id)}
+                      className="absolute -top-2 -right-2 hidden group-hover:flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md transition-all hover:scale-110"
+                      title="Delete message"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
                   </div>
                 </div>
               ))}
