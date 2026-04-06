@@ -192,6 +192,14 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
                   {isAdmin && c.visibility === 'admin_only' && (
                     <Badge variant="outline" className="text-[10px] border-primary/50 text-primary">Admin Only</Badge>
                   )}
+                  {(() => {
+                    const role = creatorRoles[c.created_by] || 'client';
+                    return role === 'admin' ? (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded border bg-[#d5f244]/20 text-[#d5f244] border-[#d5f244]/30">👨‍💼 Admin</span>
+                    ) : (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded border bg-blue-500/20 text-blue-400 border-blue-500/30">👤 Client</span>
+                    );
+                  })()}
                 </div>
                 <div className="flex gap-1 shrink-0">
                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(c)}>
