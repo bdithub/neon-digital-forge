@@ -64,6 +64,7 @@ export default function ProjectDetail() {
   if (!project) return <div className="text-muted-foreground">Loading...</div>;
 
   const isCancelled = project.status === 'cancelled' || project.status === 'refunded';
+  const hasPendingPayment = pendingPayments.length > 0;
   const paid = Number(invoice?.paid_amount || 0);
   const total = Number(invoice?.total_amount || 0);
   const due = total - paid;
