@@ -1,69 +1,45 @@
 
 
-# Fix Payment Status Behavior in Client Portal
+# Add Owner Labels to Project Credentials
 
-## Problem
-1. After manual payment, client sees "Make Payment" still — no pending state shown
-2. After bKash payment redirect, user may lose session (logout)
-3. No duplicate payment prevention
-4. ThankYou page navigates away from client portal context
+## Overview
+Show who added each credential (Admin or Client) with a colored badge on each card. Resolve the `created_by` UUID to a role by fetching user roles after loading credentials.
 
 ## Changes
 
-### 1. `src/pages/client/ProjectDetail.tsx` — Smart Payment Status UI
+### `src/components/dashboard/ProjectCredentials.tsx`
 
-Update the invoice section (lines 116-178) to check for pending payments and show contextual UI:
+1. **Fetch creator roles**: After fetching credentials, collect unique `created_by` UUIDs and query `user_roles` to determine if each is admin or client. Store in a `Record<string, 'admin' | 'client'>` state.
 
-- **Fetch pending payments**: Query `invoice_payments` for any `pending` status records for this invoice
-- **Conditional rendering**:
-  - `invoice.status === 'paid'` → Show green "Payment Completed" card
-  - Has pending payments → Show yellow "Payment Pending Approval" card with message: "Your payment is under review. Please wait for admin approval."
-  - `invoice.status === 'unpaid'` or `'partial'` with no pending payments → Show "Make Payment" button
-- **Disable duplicate**: If pending payment exists, hide the Make Payment button entirely
+2. **Add owner badge**: In the credential card header (line ~168, after the "Admin Only" badge), add a role badge:
+   - Admin: neon green background (`bg-[#d5f244]/20 text-[#d5f244] border-[#d5f244]/30`) with `👨‍💼 Admin` text
+   - Client: blue/gray background (`bg-blue-500/20 text-blue-400 border-blue-500/30`) with `👤 Client` text
 
-### 2. `src/pages/client/PaymentPage.tsx` — Fix Post-Payment Navigation
+3. **Add filter**: Add a filter dropdown/buttons above the credentials list (All / Admin / Client) to filter by creator role.
 
-- After manual payment submission (line 112), navigate to `/client/projects/{projectId}` instead of `/thank-you` — keeps client in their portal, no session loss
-- Show a success toast: "Payment submitted! Awaiting admin approval."
-- Need to fetch project_id from the invoice data (already available via `invoice.projects`)
+### No database changes needed
+The `created_by` field already stores the user UUID. We resolve roles client-side via the existing `user_roles` table.
 
-### 3. `src/pages/BkashCallbackPage.tsx` — Fix Post-bKash Navigation
+## Technical Detail
 
-- For logged-in users, redirect to `/client/dashboard` instead of `/thank-you` (lines ~60-70)
-- bKash payments are auto-verified by the edge function, so status is already `paid` — no pending state needed
-
-### 4. `src/pages/client/PaymentPage.tsx` — Prevent Duplicate Payment
-
-- On load, check for existing `pending` payments for this invoice
-- If found, show "Payment Pending" message and disable the form
-- Block both manual and bKash payment options
-
-### 5. `src/pages/ThankYouPage.tsx` — Add Login Link
-
-- Add a "Go to Dashboard" link for logged-in users so they can easily return
-
-## Technical Details
-
-**New query in ProjectDetail.tsx:**
 ```typescript
-const [pendingPayments, setPendingPayments] = useState<any[]>([]);
-// In useEffect:
-supabase.from('invoice_payments').select('id, status, amount')
-  .eq('invoice_id', data.id).eq('status', 'pending')
-  .then(({ data: pp }) => setPendingPayments(pp || []));
+// After fetching credentials, resolve roles:
+const [creatorRoles, setCreatorRoles] = useState<Record<string, string>>({});
+const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'client'>('all');
+
+// In fetchCredentials, after getting data:
+const userIds = [...new Set(data.map((c: any) => c.created_by))];
+const { data: roles } = await supabase
+  .from('user_roles').select('user_id, role')
+  .in('user_id', userIds);
+const roleMap: Record<string, string> = {};
+roles?.forEach((r: any) => { roleMap[r.user_id] = r.role; });
+setCreatorRoles(roleMap);
+
+// Filter credentials before rendering:
+const filtered = credentials.filter(c => {
+  if (roleFilter === 'all') return true;
+  return (creatorRoles[c.created_by] || 'client') === roleFilter;
+});
 ```
-
-**Conditional logic:**
-```typescript
-const hasPendingPayment = pendingPayments.length > 0;
-const showMakePayment = !isCancelled && invoice.status !== 'paid' && !secondPaymentLocked && !hasPendingPayment;
-```
-
-**Files modified:** 4 files
-- `src/pages/client/ProjectDetail.tsx`
-- `src/pages/client/PaymentPage.tsx`
-- `src/pages/BkashCallbackPage.tsx`
-- `src/pages/ThankYouPage.tsx`
-
-No database changes needed — all logic uses existing tables and statuses.
 
