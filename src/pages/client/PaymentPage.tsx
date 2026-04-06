@@ -110,11 +110,17 @@ export default function PaymentPage() {
 
     setLoading(false);
     if (error) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    toast({ title: 'Error', description: error.message, variant: 'destructive' });
       return;
     }
 
-    navigate(`/thank-you?tracking=${invoice?.projects?.tracking_id || ''}`);
+    sonnerToast.success('Payment submitted! Awaiting admin approval.');
+    const projectId = (invoice as any)?.projects?.id || (invoice as any)?.project_id;
+    if (projectId) {
+      navigate(`/client/projects/${projectId}`);
+    } else {
+      navigate(`/thank-you?tracking=${invoice?.projects?.tracking_id || ''}`);
+    }
   };
 
   if (!invoice) return <div className="text-muted-foreground">Loading...</div>;
