@@ -9,7 +9,7 @@ import { Zap, FileText, Lock, AlertTriangle, RotateCcw } from 'lucide-react';
 
 export default function ProjectDetail() {
   const { id } = useParams();
-  const { toast } = useToast();
+  const navigate = useNavigate();
   const [project, setProject] = useState<any>(null);
   const [invoice, setInvoice] = useState<any>(null);
   const [refunds, setRefunds] = useState<any[]>([]);
