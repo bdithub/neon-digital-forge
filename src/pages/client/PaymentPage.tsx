@@ -24,11 +24,16 @@ export default function PaymentPage() {
   const [loading, setLoading] = useState(false);
   const [bkashStatus, setBkashStatus] = useState<{ enabled: boolean; configured: boolean } | null>(null);
   const [bkashLoading, setBkashLoading] = useState(false);
+  const [hasPendingPayment, setHasPendingPayment] = useState(false);
 
   useEffect(() => {
     if (!invoiceId) return;
-    supabase.from('invoices').select('*, projects(title, tracking_id)').eq('id', invoiceId).single().then(({ data }) => setInvoice(data));
+    supabase.from('invoices').select('*, projects(title, tracking_id, id)').eq('id', invoiceId).single().then(({ data }) => setInvoice(data));
     supabase.from('payment_methods').select('*').eq('is_active', true).then(({ data }) => { if (data) setMethods(data as PaymentMethod[]); });
+    // Check for existing pending payments
+    supabase.from('invoice_payments').select('id').eq('invoice_id', invoiceId).eq('status', 'pending').then(({ data: pp }) => {
+      if (pp && pp.length > 0) setHasPendingPayment(true);
+    });
 
     // Check bKash status
     const checkBkash = async () => {
@@ -105,14 +110,38 @@ export default function PaymentPage() {
 
     setLoading(false);
     if (error) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    toast({ title: 'Error', description: error.message, variant: 'destructive' });
       return;
     }
 
-    navigate(`/thank-you?tracking=${invoice?.projects?.tracking_id || ''}`);
+    sonnerToast.success('Payment submitted! Awaiting admin approval.');
+    const projectId = (invoice as any)?.projects?.id || (invoice as any)?.project_id;
+    if (projectId) {
+      navigate(`/client/projects/${projectId}`);
+    } else {
+      navigate(`/thank-you?tracking=${invoice?.projects?.tracking_id || ''}`);
+    }
   };
 
-  if (!invoice) return <div className="text-muted-foreground">Loading...</div>;
+  if (!invoice) return <div className="text-muted-foreground p-6">Loading...</div>;
+
+  if (hasPendingPayment) {
+    return (
+      <div className="space-y-6 max-w-lg mx-auto">
+        <h1 className="text-2xl font-bold text-foreground">Make Payment</h1>
+        <Card className="bg-card border-yellow-500/30">
+          <CardContent className="pt-6 text-center space-y-4">
+            <div className="w-16 h-16 rounded-full bg-yellow-500/20 flex items-center justify-center mx-auto">
+              <Upload className="h-8 w-8 text-yellow-400" />
+            </div>
+            <h2 className="text-xl font-bold text-foreground">Payment Pending Approval</h2>
+            <p className="text-muted-foreground">You already have a payment under review. Please wait for admin approval before making another payment.</p>
+            <Button variant="outline" onClick={() => window.history.back()}>Go Back</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const dueAmount = Number(invoice.total_amount) - Number(invoice.paid_amount);
   const selectedMethod = methods.find((m) => m.name === form.payment_method);

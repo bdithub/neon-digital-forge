@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
-import { Zap, FileText, Lock, AlertTriangle, RotateCcw, Star, Send } from 'lucide-react';
+import { Zap, FileText, Lock, AlertTriangle, RotateCcw, Star, Send, Clock, CheckCircle } from 'lucide-react';
 import { ProjectCredentials } from '@/components/dashboard/ProjectCredentials';
 import { toast } from 'sonner';
 
@@ -16,6 +16,7 @@ export default function ProjectDetail() {
   const [project, setProject] = useState<any>(null);
   const [invoice, setInvoice] = useState<any>(null);
   const [refunds, setRefunds] = useState<any[]>([]);
+  const [pendingPayments, setPendingPayments] = useState<any[]>([]);
   const [review, setReview] = useState<any>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewMessage, setReviewMessage] = useState('');
@@ -28,6 +29,7 @@ export default function ProjectDetail() {
       setInvoice(data);
       if (data) {
         supabase.from('refunds').select('*').eq('invoice_id', data.id).order('created_at', { ascending: false }).then(({ data: r }) => setRefunds(r || []));
+        supabase.from('invoice_payments').select('id, status, amount').eq('invoice_id', data.id).eq('status', 'pending').then(({ data: pp }) => setPendingPayments(pp || []));
       }
     });
     // Fetch existing review
@@ -62,6 +64,7 @@ export default function ProjectDetail() {
   if (!project) return <div className="text-muted-foreground">Loading...</div>;
 
   const isCancelled = project.status === 'cancelled' || project.status === 'refunded';
+  const hasPendingPayment = pendingPayments.length > 0;
   const paid = Number(invoice?.paid_amount || 0);
   const total = Number(invoice?.total_amount || 0);
   const due = total - paid;
@@ -166,7 +169,28 @@ export default function ProjectDetail() {
               </div>
             )}
 
-            {!isCancelled && invoice.status !== 'paid' && !secondPaymentLocked && invoice.payment_token && (
+            {/* Payment Status UI */}
+            {invoice.status === 'paid' && (
+              <div className="flex items-center gap-3 bg-green-500/10 rounded-lg p-4 border border-green-500/30">
+                <CheckCircle className="h-6 w-6 text-green-400 shrink-0" />
+                <div>
+                  <p className="text-green-400 font-medium">Payment Completed</p>
+                  <p className="text-sm text-muted-foreground">All payments have been received. Thank you!</p>
+                </div>
+              </div>
+            )}
+
+            {!isCancelled && invoice.status !== 'paid' && hasPendingPayment && (
+              <div className="flex items-center gap-3 bg-yellow-500/10 rounded-lg p-4 border border-yellow-500/30">
+                <Clock className="h-6 w-6 text-yellow-400 shrink-0 animate-pulse" />
+                <div>
+                  <p className="text-yellow-400 font-medium">Payment Pending Approval</p>
+                  <p className="text-sm text-muted-foreground">Your payment is under review. Please wait for admin approval.</p>
+                </div>
+              </div>
+            )}
+
+            {!isCancelled && invoice.status !== 'paid' && !secondPaymentLocked && !hasPendingPayment && invoice.payment_token && (
               <Button 
                 className="w-full neon-glow" 
                 onClick={() => navigate(`/pay/${invoice.payment_token}`)}
