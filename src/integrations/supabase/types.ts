@@ -630,6 +630,44 @@ export type Database = {
           },
         ]
       }
+      reviews: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          message: string
+          project_id: string
+          rating: number
+          status: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          message?: string
+          project_id: string
+          rating?: number
+          status?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          message?: string
+          project_id?: string
+          rating?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_content: {
         Row: {
           content: Json
