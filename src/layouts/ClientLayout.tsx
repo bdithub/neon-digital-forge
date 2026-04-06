@@ -3,6 +3,7 @@ import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { ClientSidebar } from '@/components/dashboard/ClientSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import GlobalLoader from '@/components/GlobalLoader';
+import { AnnouncementBell } from '@/components/dashboard/AnnouncementBell';
 
 export default function ClientLayout() {
   const { user, loading, role } = useAuth();
