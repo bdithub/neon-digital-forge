@@ -178,6 +178,9 @@ export default function ProjectDetail() {
         </Card>
       )}
 
+      {/* Credentials Section */}
+      {id && <ProjectCredentials projectId={id} isAdmin={false} />}
+
       {/* Review Section */}
       {canReview && (
         <Card className="bg-card border-border/50">
