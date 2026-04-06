@@ -1,31 +1,28 @@
 
 
-# Custom Mouse Cursor System
+# Smooth Custom Cursor Fix
 
-## What We're Building
-A premium custom cursor with a neon dot + outer ring, smooth follow animation, click ripple effects, and hover detection for interactive elements. Disabled on mobile/touch devices.
+## Problem
+The cursor feels laggy — the easing values are too low (0.15 for ring, 0.04-0.1 for trails), causing noticeable delay when moving quickly.
 
-## Implementation
+## Changes
 
-### New File: `src/components/CustomCursor.tsx`
-- React component using `useEffect` + `useRef` for mouse tracking
-- Two elements: inner dot (#d5f244, ~8px) and outer ring (~36px, border with glow)
-- `mousemove` listener updates dot position instantly; ring follows with `lerp` via `requestAnimationFrame`
-- `mousedown`/`mouseup` triggers a scale pulse + ripple on the outer ring
-- Detects hover on `a, button, input, textarea, select, [role="button"], label[for]` via `mouseover`/`mouseout` — enlarges cursor and adds glow class
-- Uses `window.matchMedia('(pointer: fine)')` to only render on non-touch devices
-- Adds `cursor: none` to `body` on mount, removes on unmount
-- Optional subtle trail: 3-4 fading dots that follow with increasing delay
+### `src/components/CustomCursor.tsx`
 
-### Update: `src/App.tsx`
-- Import and render `<CustomCursor />` at the top level (inside `BrowserRouter`, outside `Routes`)
+1. **Increase easing values** for faster, smoother follow:
+   - Ring easing: `0.15` → `0.22`
+   - Trail easings: `[0.1, 0.07, 0.04]` → `[0.15, 0.12, 0.09]`
 
-### Update: `src/index.css`
-- Add `cursor: none` utility class and keyframes for the ripple/pulse animation
-- Keyframe `cursor-ripple`: scale from 1 to 2.5, opacity 1 to 0
+2. **Remove CSS transitions** from dot and ring elements — they conflict with the JS `requestAnimationFrame` positioning and cause double-delay:
+   - Dot: remove `transition-[width,height,margin,box-shadow] duration-200 ease-out`
+   - Ring: remove `transition-[width,height,margin,border-color,box-shadow,opacity] duration-200 ease-out`
+   - Instead, apply a simpler CSS transition only for `scale` changes (hover/click) via inline style: `transition: "transform 0.15s ease-out"`
 
-### Performance Notes
-- Uses `requestAnimationFrame` for smooth 60fps animation
-- No React state updates on mouse move (direct DOM manipulation via refs)
-- Single event listeners, no per-element attachment
+3. **Remove trail dots** entirely — they add visual clutter and extra computation without much benefit. This simplifies the render and removes 3 extra DOM elements + their lerp calculations.
+
+### Result
+- Dot follows mouse instantly (no change needed)
+- Ring follows with a snappy, natural delay instead of sluggish lag
+- No CSS transition fighting with JS positioning
+- Cleaner, more premium feel
 
