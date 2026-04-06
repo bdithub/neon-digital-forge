@@ -276,8 +276,8 @@ function PortfolioTab() {
   );
 }
 
-// ===== TESTIMONIALS TAB =====
-function TestimonialsTab() {
+// ===== MANUAL TESTIMONIALS SUB-TAB =====
+function ManualTestimonialsSubTab() {
   const qc = useQueryClient();
   const { data: items = [] } = useQuery({
     queryKey: ["site-table", "site_testimonials"],
@@ -309,7 +309,7 @@ function TestimonialsTab() {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Testimonials</CardTitle></CardHeader>
+      <CardHeader><CardTitle>Manual Testimonials</CardTitle></CardHeader>
       <CardContent>
         <div className="mb-4 space-y-2">
           <div className="grid gap-2 sm:grid-cols-3">
@@ -347,6 +347,131 @@ function TestimonialsTab() {
         </Table>
       </CardContent>
     </Card>
+  );
+}
+
+// ===== CLIENT REVIEWS SUB-TAB =====
+function ClientReviewsSubTab() {
+  const qc = useQueryClient();
+  const { data: reviews = [] } = useQuery({
+    queryKey: ["admin-reviews"],
+    queryFn: async () => {
+      const { data } = await supabase.from("reviews" as any).select("*").order("created_at", { ascending: false });
+      if (!data || data.length === 0) return [];
+      // Fetch profiles and projects for display
+      const clientIds = [...new Set((data as any[]).map((r: any) => r.client_id))];
+      const projectIds = [...new Set((data as any[]).map((r: any) => r.project_id))];
+      const [{ data: profiles }, { data: projects }] = await Promise.all([
+        supabase.from("profiles").select("id, full_name").in("id", clientIds),
+        supabase.from("projects").select("id, title").in("id", projectIds),
+      ]);
+      const profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p.full_name]));
+      const projectMap = Object.fromEntries((projects || []).map((p: any) => [p.id, p.title]));
+      return (data as any[]).map((r: any) => ({ ...r, client_name: profileMap[r.client_id] || 'Unknown', project_title: projectMap[r.project_id] || 'Unknown' }));
+    },
+  });
+
+  const updateStatus = async (id: string, status: string) => {
+    await supabase.from("reviews" as any).update({ status }).eq("id", id);
+    qc.invalidateQueries({ queryKey: ["admin-reviews"] });
+    toast.success(`Review ${status}`);
+  };
+
+  const deleteReview = async (id: string) => {
+    await supabase.from("reviews" as any).delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["admin-reviews"] });
+    toast.success("Review deleted");
+  };
+
+  const addToTestimonials = async (review: any) => {
+    const { data: existing } = await supabase.from("site_testimonials" as any).select("id").order("sort_order", { ascending: false }).limit(1);
+    const nextOrder = existing && existing.length > 0 ? (existing[0] as any).sort_order + 1 : 0;
+    await supabase.from("site_testimonials" as any).insert({
+      client_name: review.client_name,
+      feedback: review.message,
+      rating: review.rating,
+      role: review.project_title,
+      sort_order: nextOrder,
+    });
+    if (review.status !== 'approved') {
+      await supabase.from("reviews" as any).update({ status: 'approved' }).eq("id", review.id);
+    }
+    qc.invalidateQueries({ queryKey: ["admin-reviews"] });
+    qc.invalidateQueries({ queryKey: ["site-table", "site_testimonials"] });
+    toast.success("Added to homepage testimonials!");
+  };
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Client Reviews</CardTitle></CardHeader>
+      <CardContent>
+        {reviews.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No client reviews yet.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Client</TableHead>
+                <TableHead>Project</TableHead>
+                <TableHead>Rating</TableHead>
+                <TableHead>Message</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {reviews.map((r: any) => (
+                <TableRow key={r.id}>
+                  <TableCell className="font-medium">{r.client_name}</TableCell>
+                  <TableCell>{r.project_title}</TableCell>
+                  <TableCell>
+                    <div className="flex">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-3 w-3 ${i < r.rating ? "fill-primary text-primary" : "text-muted-foreground/30"}`} />)}</div>
+                  </TableCell>
+                  <TableCell className="max-w-[200px] truncate">{r.message}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={`text-xs ${r.status === 'approved' ? 'bg-green-500/20 text-green-400 border-green-500/30' : r.status === 'rejected' ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'}`}>
+                      {r.status.charAt(0).toUpperCase() + r.status.slice(1)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</TableCell>
+                  <TableCell>
+                    <div className="flex gap-1 flex-wrap">
+                      {r.status !== 'approved' && (
+                        <Button variant="ghost" size="sm" onClick={() => updateStatus(r.id, 'approved')} className="text-green-400 hover:text-green-300">Approve</Button>
+                      )}
+                      {r.status !== 'rejected' && (
+                        <Button variant="ghost" size="sm" onClick={() => updateStatus(r.id, 'rejected')} className="text-red-400 hover:text-red-300">Reject</Button>
+                      )}
+                      {r.status === 'approved' && (
+                        <Button variant="ghost" size="sm" onClick={() => addToTestimonials(r)} className="text-primary hover:text-primary/80">
+                          <Plus className="mr-1 h-3 w-3" />Add to Testimonials
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="sm" onClick={() => deleteReview(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ===== TESTIMONIALS TAB (with sub-tabs) =====
+function TestimonialsTab() {
+  return (
+    <Tabs defaultValue="manual" className="w-full">
+      <TabsList>
+        <TabsTrigger value="manual">Manual Testimonials</TabsTrigger>
+        <TabsTrigger value="reviews">Client Reviews</TabsTrigger>
+      </TabsList>
+      <TabsContent value="manual"><ManualTestimonialsSubTab /></TabsContent>
+      <TabsContent value="reviews"><ClientReviewsSubTab /></TabsContent>
+    </Tabs>
   );
 }
 

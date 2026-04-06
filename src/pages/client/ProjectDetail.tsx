@@ -5,7 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
-import { Zap, FileText, Lock, AlertTriangle, RotateCcw } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Zap, FileText, Lock, AlertTriangle, RotateCcw, Star, Send } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function ProjectDetail() {
   const { id } = useParams();
@@ -13,6 +15,10 @@ export default function ProjectDetail() {
   const [project, setProject] = useState<any>(null);
   const [invoice, setInvoice] = useState<any>(null);
   const [refunds, setRefunds] = useState<any[]>([]);
+  const [review, setReview] = useState<any>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewMessage, setReviewMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -23,7 +29,34 @@ export default function ProjectDetail() {
         supabase.from('refunds').select('*').eq('invoice_id', data.id).order('created_at', { ascending: false }).then(({ data: r }) => setRefunds(r || []));
       }
     });
+    // Fetch existing review
+    supabase.from('reviews' as any).select('*').eq('project_id', id).maybeSingle().then(({ data }) => {
+      if (data) setReview(data);
+    });
   }, [id]);
+
+  const submitReview = async () => {
+    if (!reviewMessage.trim()) {
+      toast.error('Please write a review message');
+      return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || !id) return;
+    setSubmitting(true);
+    const { data, error } = await supabase.from('reviews' as any).insert({
+      client_id: user.id,
+      project_id: id,
+      rating: reviewRating,
+      message: reviewMessage.trim(),
+    }).select().single();
+    setSubmitting(false);
+    if (error) {
+      toast.error('Failed to submit review');
+    } else {
+      setReview(data);
+      toast.success('Review submitted successfully!');
+    }
+  };
 
   if (!project) return <div className="text-muted-foreground">Loading...</div>;
 
@@ -35,7 +68,7 @@ export default function ProjectDetail() {
   const isPartial = invoice?.payment_type === 'partial';
   const secondPaymentLocked = isPartial && paid > 0 && paid < total && project.progress < 100;
   const totalRefunded = refunds.reduce((s, r) => s + Number(r.amount), 0);
-
+  const canReview = project.status === 'completed' && project.progress === 100 && !review;
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -140,6 +173,62 @@ export default function ProjectDetail() {
                 <Zap className="mr-2 h-4 w-4" /> Make Payment
               </Button>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Review Section */}
+      {canReview && (
+        <Card className="bg-card border-border/50">
+          <CardHeader>
+            <CardTitle className="text-foreground flex items-center gap-2">
+              <Star className="h-5 w-5" /> Submit Review
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <p className="text-xs text-muted-foreground uppercase mb-2">Rating</p>
+              <div className="flex gap-1">
+                {[1, 2, 3, 4, 5].map((r) => (
+                  <button key={r} onClick={() => setReviewRating(r)} className="p-0.5">
+                    <Star className={`h-6 w-6 transition-colors ${r <= reviewRating ? 'fill-primary text-primary' : 'text-muted-foreground/30'}`} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground uppercase mb-2">Your Review</p>
+              <Textarea
+                placeholder="Share your experience working with us..."
+                value={reviewMessage}
+                onChange={(e) => setReviewMessage(e.target.value)}
+                maxLength={1000}
+              />
+            </div>
+            <Button className="w-full" onClick={submitReview} disabled={submitting}>
+              <Send className="mr-2 h-4 w-4" /> {submitting ? 'Submitting...' : 'Submit Review'}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Existing Review Display */}
+      {review && (
+        <Card className="bg-card border-border/50">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-foreground flex items-center gap-2">
+              <Star className="h-5 w-5" /> Your Review
+            </CardTitle>
+            <StatusBadge status={review.status === 'approved' ? 'completed' : review.status === 'rejected' ? 'cancelled' : 'pending'} />
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex gap-0.5">
+              {[1, 2, 3, 4, 5].map((r) => (
+                <Star key={r} className={`h-5 w-5 ${r <= review.rating ? 'fill-primary text-primary' : 'text-muted-foreground/30'}`} />
+              ))}
+            </div>
+            <p className="text-foreground">{review.message}</p>
+            <p className="text-xs text-muted-foreground">Submitted on {new Date(review.created_at).toLocaleDateString()}</p>
           </CardContent>
         </Card>
       )}
