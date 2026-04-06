@@ -430,7 +430,7 @@ function ClientReviewsSubTab() {
                   </TableCell>
                   <TableCell className="max-w-[200px] truncate">{r.message}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={`text-xs ${r.status === 'approved' ? 'bg-green-500/20 text-green-400 border-green-500/30' : r.status === 'rejected' ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'}`}>
+                    <Badge variant="outline" className={`text-xs ${r.status === 'approved' ? 'bg-green-500 text-black border-green-600' : r.status === 'rejected' ? 'bg-red-500 text-black border-red-600' : 'bg-yellow-500 text-black border-yellow-600'}`}>
                       {r.status.charAt(0).toUpperCase() + r.status.slice(1)}
                     </Badge>
                   </TableCell>
