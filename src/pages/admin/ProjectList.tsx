@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Link, XCircle, RotateCcw } from 'lucide-react';
+import { Plus, Pencil, Trash2, Link, XCircle, RotateCcw, AlertTriangle } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 
 interface Project {
@@ -34,6 +34,9 @@ export default function ProjectList() {
   const [editing, setEditing] = useState<Project | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Project | null>(null);
   const [refundTarget, setRefundTarget] = useState<Project | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [cancelReason, setCancelReason] = useState('');
   const [refundAmount, setRefundAmount] = useState('');
   const [refundType, setRefundType] = useState<'full' | 'partial'>('full');
@@ -106,9 +109,13 @@ export default function ProjectList() {
     fetchData();
   };
 
-  const handleDelete = async (id: string) => {
-    await supabase.from('projects').delete().eq('id', id);
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    const { error } = await supabase.from('projects').delete().eq('id', deleteTarget.id);
+    if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: 'Project deleted' });
+    setDeleteDialogOpen(false);
+    setDeleteTarget(null);
     fetchData();
   };
 
@@ -204,7 +211,7 @@ export default function ProjectList() {
                         <RotateCcw className="h-4 w-4" />
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon" onClick={() => handleDelete(p.id)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => { setDeleteTarget(p); setDeleteConfirmText(''); setDeleteDialogOpen(true); }} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -294,6 +301,35 @@ export default function ProjectList() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setRefundDialogOpen(false)}>Cancel</Button>
             <Button onClick={handleRefund} className="bg-orange-500 hover:bg-orange-600 text-white">Process Refund</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="bg-card border-destructive/30 max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" /> Confirm Deletion
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-muted-foreground text-sm">
+              You are about to permanently delete <strong className="text-foreground">{deleteTarget?.title}</strong>.
+            </p>
+            <p className="text-destructive text-sm font-medium">This action cannot be undone. Please type DELETE to confirm.</p>
+            <Input
+              placeholder="Type DELETE to confirm"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              className="bg-secondary border-destructive/30"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+            <Button variant="destructive" disabled={deleteConfirmText !== 'DELETE'} onClick={handleDelete}>
+              Permanently Delete
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
