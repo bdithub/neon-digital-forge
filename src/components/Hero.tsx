@@ -18,7 +18,7 @@ const Hero = () => {
   const { data: hero } = useSiteContent("hero", defaultHero);
 
   return (
-    <section className="relative min-h-screen overflow-hidden pt-20">
+    <section className="relative overflow-hidden pt-20">
       <div className="absolute inset-0">
         <div
           className="absolute inset-0 animate-grid-move opacity-[0.03]"
@@ -33,7 +33,7 @@ const Hero = () => {
       <div className="absolute left-1/2 top-1/4 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/[0.03] blur-[150px]" />
       <div className="absolute right-0 top-1/2 h-[400px] w-[400px] rounded-full bg-primary/[0.02] blur-[120px]" />
 
-      <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-16 px-6 py-32 lg:flex-row lg:py-40">
+      <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-16 px-6 py-20 lg:flex-row lg:py-24">
         <div className="flex-1 text-center lg:text-left">
           <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-4 py-1.5 text-xs font-medium text-muted-foreground">
             <span className="h-1.5 w-1.5 animate-glow-pulse rounded-full bg-primary" />
