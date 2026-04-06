@@ -23,6 +23,7 @@ interface SeoBranding {
   favicon?: string;
   logo?: string;
   social_image?: string;
+  theme_color?: string;
 }
 
 function setMeta(name: string, content: string, property = false) {
