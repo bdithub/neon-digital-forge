@@ -148,6 +148,7 @@ export default function ChatSettings() {
           <TabsTrigger value="behavior" className="text-xs sm:text-sm">Behavior</TabsTrigger>
           <TabsTrigger value="notifications" className="text-xs sm:text-sm">Notifications</TabsTrigger>
           <TabsTrigger value="shortcuts" className="text-xs sm:text-sm">Quick Replies</TabsTrigger>
+          <TabsTrigger value="retention" className="text-xs sm:text-sm">Data & Retention</TabsTrigger>
           <TabsTrigger value="appearance" className="text-xs sm:text-sm">Appearance</TabsTrigger>
         </TabsList>
 
