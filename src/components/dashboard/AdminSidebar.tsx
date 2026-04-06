@@ -29,7 +29,7 @@ const items = [
   { title: 'Live Chat', url: '/admin/live-chat', icon: MessageSquare },
   { title: 'Chat Settings', url: '/admin/chat-settings', icon: Settings },
   { title: 'SEO Settings', url: '/admin/seo-settings', icon: Search },
-  
+  { title: 'Announcements', url: '/admin/announcements', icon: Megaphone },
 ];
 
 export function AdminSidebar() {
