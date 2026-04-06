@@ -19,6 +19,12 @@ interface SeoTracking {
   fb_pixel_id?: string;
 }
 
+interface SeoBranding {
+  favicon?: string;
+  logo?: string;
+  social_image?: string;
+}
+
 function setMeta(name: string, content: string, property = false) {
   const attr = property ? 'property' : 'name';
   let el = document.querySelector(`meta[${attr}="${name}"]`);
@@ -34,6 +40,7 @@ export function SeoHead() {
   const { data: seo } = useSiteContent<SeoGlobal>('seo_global', {});
   const { data: og } = useSiteContent<SeoOg>('seo_og', {});
   const { data: tracking } = useSiteContent<SeoTracking>('seo_tracking', {});
+  const { data: branding } = useSiteContent<SeoBranding>('seo_branding', {});
 
   // Meta tags
   useEffect(() => {
@@ -43,13 +50,31 @@ export function SeoHead() {
     if (seo.author) setMeta('author', seo.author);
   }, [seo]);
 
-  // OG tags
+  // Favicon
+  useEffect(() => {
+    const href = branding.favicon || '/favicon.ico';
+    let link = document.querySelector('link[rel="icon"]') as HTMLLinkElement;
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.type = branding.favicon ? 'image/png' : 'image/x-icon';
+    link.href = branding.favicon ? `${href}?v=${Date.now()}` : href;
+  }, [branding.favicon]);
+
+  // OG tags + twitter:image
   useEffect(() => {
     if (og.og_title) setMeta('og:title', og.og_title, true);
     if (og.og_description) setMeta('og:description', og.og_description, true);
     if (og.og_image) setMeta('og:image', og.og_image, true);
     setMeta('og:type', 'website', true);
-  }, [og]);
+
+    const socialImg = og.og_image || branding.social_image;
+    if (socialImg) {
+      setMeta('twitter:image', socialImg);
+    }
+  }, [og, branding.social_image]);
 
   // Google Analytics
   useEffect(() => {
@@ -78,7 +103,6 @@ export function SeoHead() {
     s.textContent = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${id}');fbq('track','PageView');`;
     document.head.appendChild(s);
 
-    // noscript fallback in body
     const ns = document.createElement('noscript');
     const img = document.createElement('img');
     img.height = 1;
