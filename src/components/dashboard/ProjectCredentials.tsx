@@ -45,7 +45,6 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
   const [editing, setEditing] = useState<Credential | null>(null);
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [creatorRoles, setCreatorRoles] = useState<Record<string, string>>({});
   const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'client'>('all');
   const [form, setForm] = useState({
     title: '', email: '', username: '', password: '', url: '', notes: '',
