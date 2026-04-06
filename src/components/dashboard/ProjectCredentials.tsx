@@ -44,6 +44,8 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
   const [editing, setEditing] = useState<Credential | null>(null);
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [creatorRoles, setCreatorRoles] = useState<Record<string, string>>({});
+  const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'client'>('all');
   const [form, setForm] = useState({
     title: '', email: '', username: '', password: '', url: '', notes: '',
     visibility: 'shared', tags: [] as string[],
@@ -54,7 +56,18 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
       .select('*')
       .eq('project_id', projectId)
       .order('created_at', { ascending: false }) as any);
-    if (data) setCredentials(data);
+    if (data) {
+      setCredentials(data);
+      const userIds = [...new Set(data.map((c: any) => c.created_by))] as string[];
+      if (userIds.length > 0) {
+        const { data: roles } = await supabase
+          .from('user_roles').select('user_id, role')
+          .in('user_id', userIds);
+        const roleMap: Record<string, string> = {};
+        roles?.forEach((r: any) => { roleMap[r.user_id] = r.role; });
+        setCreatorRoles(roleMap);
+      }
+    }
   };
 
   useEffect(() => { fetchCredentials(); }, [projectId]);
@@ -148,10 +161,24 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
         <Button size="sm" onClick={openAdd}><Plus className="mr-1 h-4 w-4" /> Add</Button>
       </CardHeader>
       <CardContent className="space-y-3">
-        {credentials.length === 0 && (
-          <p className="text-muted-foreground text-sm text-center py-4">No credentials stored yet</p>
+        <div className="flex gap-2 mb-2">
+          {(['all', 'admin', 'client'] as const).map(f => (
+            <button key={f} onClick={() => setRoleFilter(f)}
+              className={`text-xs px-3 py-1 rounded-full border transition-colors capitalize ${roleFilter === f ? 'bg-primary/20 text-primary border-primary/50' : 'bg-secondary text-muted-foreground border-border hover:border-primary/50'}`}>
+              {f === 'all' ? 'All' : f === 'admin' ? '👨‍💼 Admin' : '👤 Client'}
+            </button>
+          ))}
+        </div>
+        {credentials.filter(c => {
+          if (roleFilter === 'all') return true;
+          return (creatorRoles[c.created_by] || 'client') === roleFilter;
+        }).length === 0 && (
+          <p className="text-muted-foreground text-sm text-center py-4">No credentials found</p>
         )}
-        {credentials.map((c) => {
+        {credentials.filter(c => {
+          if (roleFilter === 'all') return true;
+          return (creatorRoles[c.created_by] || 'client') === roleFilter;
+        }).map((c) => {
           const pwd = c.password_encrypted ? atob(c.password_encrypted) : '';
           const shown = showPasswords[c.id];
           return (
@@ -165,6 +192,14 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
                   {isAdmin && c.visibility === 'admin_only' && (
                     <Badge variant="outline" className="text-[10px] border-primary/50 text-primary">Admin Only</Badge>
                   )}
+                  {(() => {
+                    const role = creatorRoles[c.created_by] || 'client';
+                    return role === 'admin' ? (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded border bg-[#d5f244]/20 text-[#d5f244] border-[#d5f244]/30">👨‍💼 Admin</span>
+                    ) : (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded border bg-blue-500/20 text-blue-400 border-blue-500/30">👤 Client</span>
+                    );
+                  })()}
                 </div>
                 <div className="flex gap-1 shrink-0">
                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(c)}>
