@@ -28,8 +28,12 @@ export default function PaymentPage() {
 
   useEffect(() => {
     if (!invoiceId) return;
-    supabase.from('invoices').select('*, projects(title, tracking_id)').eq('id', invoiceId).single().then(({ data }) => setInvoice(data));
+    supabase.from('invoices').select('*, projects(title, tracking_id, id)').eq('id', invoiceId).single().then(({ data }) => setInvoice(data));
     supabase.from('payment_methods').select('*').eq('is_active', true).then(({ data }) => { if (data) setMethods(data as PaymentMethod[]); });
+    // Check for existing pending payments
+    supabase.from('invoice_payments').select('id').eq('invoice_id', invoiceId).eq('status', 'pending').then(({ data: pp }) => {
+      if (pp && pp.length > 0) setHasPendingPayment(true);
+    });
 
     // Check bKash status
     const checkBkash = async () => {
