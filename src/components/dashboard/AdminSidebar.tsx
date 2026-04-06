@@ -1,4 +1,4 @@
-import { Users, FolderKanban, FileText, CreditCard, BarChart3, LogOut, Home, Settings, Receipt, Globe, MessageSquare, Search } from 'lucide-react';
+import { Users, FolderKanban, FileText, CreditCard, BarChart3, LogOut, Home, Settings, Receipt, Globe, MessageSquare, Search, Megaphone } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import {
