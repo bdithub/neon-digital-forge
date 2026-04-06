@@ -98,7 +98,8 @@ function RetentionTab({ localSettings, updateField }: { localSettings: ChatSetti
   );
 }
 
-  export default function ChatSettings() {
+export default function ChatSettings() {
+  const queryClient = useQueryClient();
   const { settings, departments, isLoading } = useChatSettings();
   const [localSettings, setLocalSettings] = useState<ChatSettingsType | null>(null);
   const [saving, setSaving] = useState(false);
