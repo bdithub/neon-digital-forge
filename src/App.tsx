@@ -41,6 +41,7 @@ function AppContent() {
   useVisitorTracking();
   return (
     <>
+      <CustomCursor />
       <SeoHead />
       <Routes>
         <Route path="/" element={<Index />} />
