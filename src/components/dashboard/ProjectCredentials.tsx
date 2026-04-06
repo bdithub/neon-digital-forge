@@ -95,6 +95,7 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
       visibility: isAdmin ? form.visibility : 'shared',
       tags: form.tags,
       created_by: user.id,
+      created_by_role: isAdmin ? 'admin' : 'client',
     };
 
     if (editing) {
