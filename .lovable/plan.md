@@ -1,104 +1,83 @@
 
 
-# Chat Message Deletion, Auto Cleanup & Lead Retention
+# Fix bKash Payment for Logged-in Clients
 
-## Overview
+## Problem
 
-Add message deletion for admins, automatic cleanup of old messages via a scheduled edge function, and a `leads` table to preserve customer contact data permanently. Add a "Message Retention" setting to the admin Chat Settings panel.
+The current bKash flow breaks when a logged-in client initiates payment because:
+1. The callback URL passes `invoice_id` as a query param, but after bKash redirects back, the user's Supabase session may be lost (cross-domain redirect clears cookies/storage)
+2. The callback page tries to fetch invoice data using the anon client (which requires RLS auth), potentially failing
+3. The `client/PaymentPage.tsx` has no bKash integration at all -- only the public payment page does
 
-## Database Changes (1 Migration)
+## Solution: Token-based Session-independent Payment Flow
 
-### New table: `leads`
+### 1. New DB Table: `bkash_payment_sessions` (Migration)
+
+Store payment context server-side so the callback doesn't depend on browser session:
+
 ```sql
-create table public.leads (
+create table public.bkash_payment_sessions (
   id uuid primary key default gen_random_uuid(),
-  name text not null default '',
-  email text not null default '',
-  phone text not null default '',
-  source text not null default 'chat',
-  chat_id uuid,
+  payment_id text not null,
+  invoice_id uuid not null references invoices(id),
+  amount numeric not null,
+  user_id uuid references auth.users(id),
+  status text not null default 'pending',
   created_at timestamptz not null default now()
 );
-alter table public.leads enable row level security;
-create policy "Admin can manage leads" on public.leads for all to authenticated using (has_role(auth.uid(), 'admin')) with check (has_role(auth.uid(), 'admin'));
+alter table public.bkash_payment_sessions enable row level security;
+create policy "Service role only" on public.bkash_payment_sessions for all using (false);
 ```
 
-### Add retention setting to `chat_settings`
-```sql
-alter table public.chat_settings add column message_retention_days integer not null default 14;
-```
+RLS blocks all client access -- only the edge function (service role) reads/writes this table.
 
-### Add trigger: auto-create lead when a new chat is inserted
-```sql
-create or replace function public.auto_create_lead_from_chat()
-returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  insert into public.leads (name, email, phone, source, chat_id)
-  values (NEW.guest_name, NEW.guest_email, NEW.guest_phone, 'chat', NEW.id);
-  return NEW;
-end;
-$$;
-create trigger on_chat_created after insert on public.chats
-  for each row execute function public.auto_create_lead_from_chat();
-```
+### 2. Update Edge Function: `supabase/functions/bkash-payment/index.ts`
 
-## New Edge Function: `cleanup-old-messages`
+**On `create` action:**
+- After creating the bKash payment, insert a row into `bkash_payment_sessions` with `payment_id`, `invoice_id`, `amount`, `user_id` (optional)
+- Return the `bkashURL` and `paymentID` as before
 
-A Deno edge function that:
-1. Reads `message_retention_days` from `chat_settings`
-2. Deletes all rows from `chat_messages` where `created_at < now() - retention_days`
-3. Optionally closes chats with no remaining messages
-4. Returns count of deleted messages
+**On `callback` action:**
+- Look up `bkash_payment_sessions` by `paymentID` to get `invoice_id` (no longer need it from query params)
+- Execute bKash payment via API
+- Record in `invoice_payments` using service role
+- Update session status to `completed` or `failed`
+- Return success with `invoice_id` included in response (so frontend can redirect)
 
-Will be invoked via a `pg_cron` job running daily.
+**On `status` action:** No change needed.
 
-## File Changes
+### 3. Update `src/pages/PublicPaymentPage.tsx` (line ~390)
 
-### 1. `src/pages/admin/LiveChat.tsx` — Message delete button
+- Change callback URL to only include `paymentID` (remove `invoice_id` from URL since it's now stored server-side)
+- The rest of the bKash button logic stays the same
 
-- Add a `Trash2` icon on hover for each message bubble (admin side only)
-- On click, show an `AlertDialog` confirmation: "Are you sure you want to delete this message?"
-- On confirm, delete from `chat_messages` table and remove from local state
-- Also listen for `DELETE` events on `postgres_changes` to sync across tabs
+### 4. Update `src/pages/BkashCallbackPage.tsx`
 
-### 2. `src/pages/admin/ChatSettings.tsx` — Retention setting + Leads tab
+- Remove dependency on `invoice_id` query param
+- Pass only `paymentID` to the edge function callback action
+- The edge function now returns `invoice_id` in its response, use that to fetch tracking ID and redirect
+- Add a "Retry" button on failure that links back to the payment page
+- Add a "Go Back to Payment" link using `payment_token` from the invoice
 
-- Add a new tab "Data & Retention"
-- Show "Message Retention Time" input (days, default 14)
-- This value is saved to `chat_settings.message_retention_days`
-- Show a read-only leads table with name, email, phone, source, date
-- Add a "Export CSV" button that downloads leads as CSV
+### 5. Update `src/pages/client/PaymentPage.tsx`
 
-### 3. `src/hooks/useChatSettings.ts` — Add `message_retention_days` to type
+- Add bKash merchant payment support (similar to PublicPaymentPage):
+  - Check bKash status via edge function
+  - Show "Pay Now" button for bKash when configured
+  - Use the same callback URL pattern
+  - This makes bKash work from the logged-in client dashboard too
 
-- Add `message_retention_days: number` to `ChatSettings` type
+### 6. Sandbox/Live Toggle
 
-### 4. `supabase/functions/cleanup-old-messages/index.ts` — Scheduled cleanup
+The toggle already exists in `PaymentSettings.tsx` via the `is_live` field on `merchant_config`. The edge function already reads this to pick the correct base URL. No additional work needed.
 
-- Uses service role key to bypass RLS
-- Reads retention days from `chat_settings`, deletes old messages
-- Logs deletion count
+## Summary of Changes
 
-### 5. Schedule the cron job (via SQL insert tool)
-
-```sql
-select cron.schedule(
-  'cleanup-old-chat-messages',
-  '0 3 * * *',  -- daily at 3 AM UTC
-  $$ select net.http_post(
-    url:='https://lpoxnpgwnlnohwtmqunz.supabase.co/functions/v1/cleanup-old-messages',
-    headers:='{"Content-Type":"application/json","Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxwb3hucGd3bmxub2h3dG1xdW56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzMjA3ODAsImV4cCI6MjA5MDg5Njc4MH0.HgPwImxZk3XDxjRI5LWmEzK_qLqYh5tJxN6Ks8nevF0"}'::jsonb,
-    body:='{}'::jsonb
-  ) as request_id; $$
-);
-```
-
-## Summary of Files
-
-1. **Migration** — Create `leads` table, add `message_retention_days` column, create trigger
-2. **Create** `supabase/functions/cleanup-old-messages/index.ts` — Daily cleanup function
-3. **Update** `src/pages/admin/LiveChat.tsx` — Delete button per message with confirmation dialog
-4. **Update** `src/pages/admin/ChatSettings.tsx` — Add "Data & Retention" tab with retention setting + leads table + CSV export
-5. **Update** `src/hooks/useChatSettings.ts` — Add retention field to type
-6. **Insert** cron schedule via SQL
+| File | Change |
+|------|--------|
+| **Migration** | Create `bkash_payment_sessions` table |
+| **`bkash-payment/index.ts`** | Store/lookup payment sessions server-side |
+| **`BkashCallbackPage.tsx`** | Remove session dependency, use paymentID-only lookup |
+| **`PublicPaymentPage.tsx`** | Simplify callback URL (drop invoice_id param) |
+| **`client/PaymentPage.tsx`** | Add bKash merchant payment button |
 
