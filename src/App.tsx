@@ -62,7 +62,7 @@ function AppContent() {
           <Route path="live-chat" element={<AdminLiveChat />} />
           <Route path="chat-settings" element={<ChatSettings />} />
           <Route path="seo-settings" element={<SeoSettings />} />
-          <Route path="analytics" element={<VisitorAnalytics />} />
+          
         </Route>
 
         <Route path="/client" element={<ClientLayout />}>
