@@ -444,7 +444,7 @@ function ClientReviewsSubTab() {
                         <Button variant="ghost" size="sm" onClick={() => updateStatus(r.id, 'rejected')} className="text-red-400 hover:text-red-300">Reject</Button>
                       )}
                       {r.status === 'approved' && (
-                        <Button variant="ghost" size="sm" onClick={() => addToTestimonials(r)} className="text-primary hover:text-primary/80">
+                        <Button size="sm" onClick={() => addToTestimonials(r)} className="bg-primary text-primary-foreground hover:bg-primary/90">
                           <Plus className="mr-1 h-3 w-3" />Add to Testimonials
                         </Button>
                       )}
