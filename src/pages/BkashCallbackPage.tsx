@@ -15,9 +15,8 @@ export default function BkashCallbackPage() {
   useEffect(() => {
     const paymentID = params.get('paymentID');
     const bkashStatus = params.get('status');
-    const invoiceId = params.get('invoice_id');
 
-    if (!paymentID || !invoiceId) {
+    if (!paymentID) {
       setStatus('failed');
       setMessage('Invalid callback parameters.');
       return;
@@ -43,7 +42,7 @@ export default function BkashCallbackPage() {
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'callback', paymentID, invoice_id: invoiceId }),
+            body: JSON.stringify({ action: 'callback', paymentID }),
           }
         );
         const data = await res.json();
@@ -53,16 +52,23 @@ export default function BkashCallbackPage() {
           setTrxID(data.trxID || '');
           setMessage(`Payment of ৳${Number(data.amount).toLocaleString()} completed successfully!`);
 
-          // Fetch tracking ID for redirect
-          const { data: inv } = await supabase
-            .from('invoices')
-            .select('*, projects(tracking_id)')
-            .eq('id', invoiceId)
-            .single();
+          // Fetch tracking ID using the invoice_id returned from edge function
+          const invoiceId = data.invoice_id;
+          if (invoiceId) {
+            const { data: inv } = await supabase
+              .from('invoices')
+              .select('*, projects(tracking_id)')
+              .eq('id', invoiceId)
+              .single();
 
-          setTimeout(() => {
-            navigate(`/thank-you?tracking=${(inv as any)?.projects?.tracking_id || ''}&paid=${data.amount}`);
-          }, 3000);
+            setTimeout(() => {
+              navigate(`/thank-you?tracking=${(inv as any)?.projects?.tracking_id || ''}&paid=${data.amount}`);
+            }, 3000);
+          } else {
+            setTimeout(() => {
+              navigate(`/thank-you?paid=${data.amount}`);
+            }, 3000);
+          }
         } else {
           setStatus('failed');
           setMessage(data.error || 'Payment execution failed.');

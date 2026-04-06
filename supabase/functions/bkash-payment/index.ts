@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
 
     // ---- ACTION: create ----
     if (action === "create") {
-      const { invoice_id, amount, callback_url } = body;
+      const { invoice_id, amount, callback_url, user_id } = body;
       if (!invoice_id || !amount || !callback_url) {
         return new Response(
           JSON.stringify({ error: "invoice_id, amount, and callback_url are required" }),
@@ -97,6 +97,15 @@ Deno.serve(async (req) => {
         );
       }
 
+      // Store payment session server-side
+      await adminClient.from("bkash_payment_sessions").insert({
+        payment_id: createData.paymentID,
+        invoice_id,
+        amount: parseFloat(String(amount)),
+        user_id: user_id || null,
+        status: "pending",
+      });
+
       return new Response(
         JSON.stringify({
           bkashURL: createData.bkashURL,
@@ -108,13 +117,29 @@ Deno.serve(async (req) => {
 
     // ---- ACTION: callback (execute payment) ----
     if (action === "callback") {
-      const { paymentID, invoice_id } = body;
-      if (!paymentID || !invoice_id) {
+      const { paymentID } = body;
+      if (!paymentID) {
         return new Response(
-          JSON.stringify({ error: "paymentID and invoice_id are required" }),
+          JSON.stringify({ error: "paymentID is required" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+
+      // Look up invoice_id from server-side session
+      const { data: session, error: sessionErr } = await adminClient
+        .from("bkash_payment_sessions")
+        .select("*")
+        .eq("payment_id", paymentID)
+        .single();
+
+      if (sessionErr || !session) {
+        return new Response(
+          JSON.stringify({ error: "Payment session not found" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const invoice_id = session.invoice_id;
 
       const idToken = await grantToken();
 
@@ -130,6 +155,11 @@ Deno.serve(async (req) => {
       const execData = await execRes.json();
 
       if (execData.statusCode !== "0000" || execData.transactionStatus !== "Completed") {
+        // Update session status to failed
+        await adminClient.from("bkash_payment_sessions")
+          .update({ status: "failed" })
+          .eq("payment_id", paymentID);
+
         return new Response(
           JSON.stringify({
             error: execData.statusMessage || "Payment execution failed",
@@ -156,6 +186,11 @@ Deno.serve(async (req) => {
         status: "verified",
       });
 
+      // Update session status
+      await adminClient.from("bkash_payment_sessions")
+        .update({ status: "completed" })
+        .eq("payment_id", paymentID);
+
       if (insertErr) {
         return new Response(
           JSON.stringify({ error: "Payment successful but failed to record: " + insertErr.message }),
@@ -168,6 +203,7 @@ Deno.serve(async (req) => {
           success: true,
           trxID: execData.trxID,
           amount: execData.amount,
+          invoice_id,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
