@@ -27,6 +27,7 @@ import ChatSettings from "./pages/admin/ChatSettings.tsx";
 import SeoSettings from "./pages/admin/SeoSettings.tsx";
 import Announcements from "./pages/admin/Announcements.tsx";
 import LiveChat from "./components/LiveChat.tsx";
+import CustomCursor from "./components/CustomCursor.tsx";
 import { SeoHead } from "./components/SeoHead.tsx";
 import { useVisitorTracking } from "./hooks/useVisitorTracking.ts";
 import ClientDashboard from "./pages/client/ClientDashboard.tsx";

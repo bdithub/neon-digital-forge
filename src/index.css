@@ -138,6 +138,25 @@
   animation: fade-up 0.8s ease-out forwards;
 }
 
+/* Custom cursor */
+.cursor-none-global,
+.cursor-none-global * {
+  cursor: none !important;
+}
+
+.cursor-hover {
+  box-shadow: 0 0 20px hsl(68 90% 61% / 0.4), 0 0 40px hsl(68 90% 61% / 0.15) !important;
+}
+
+.cursor-ripple-active {
+  animation: cursor-ripple 0.4s ease-out;
+}
+
+@keyframes cursor-ripple {
+  0% { box-shadow: 0 0 0 0 hsl(68 90% 61% / 0.4); }
+  100% { box-shadow: 0 0 0 20px hsl(68 90% 61% / 0); }
+}
+
 /* Horizontal scroll for portfolio */
 .scroll-snap-x {
   scroll-snap-type: x mandatory;
