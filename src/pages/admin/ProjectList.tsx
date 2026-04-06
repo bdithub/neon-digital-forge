@@ -201,6 +201,7 @@ export default function ProjectList() {
                     </div>
                   </TableCell>
                   <TableCell className="text-right space-x-1">
+                    <Button variant="ghost" size="icon" onClick={() => setCredentialsProject(p)} title="Credentials"><KeyRound className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => copyPaymentLink(p.id)} title="Copy Payment Link"><Link className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)}><Pencil className="h-4 w-4" /></Button>
                     {!['cancelled', 'refunded'].includes(p.status) && (
