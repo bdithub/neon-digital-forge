@@ -163,13 +163,13 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
         </div>
         {credentials.filter(c => {
           if (roleFilter === 'all') return true;
-          return (creatorRoles[c.created_by] || 'client') === roleFilter;
+          return (c.created_by_role || 'client') === roleFilter;
         }).length === 0 && (
           <p className="text-muted-foreground text-sm text-center py-4">No credentials found</p>
         )}
         {credentials.filter(c => {
           if (roleFilter === 'all') return true;
-          return (creatorRoles[c.created_by] || 'client') === roleFilter;
+          return (c.created_by_role || 'client') === roleFilter;
         }).map((c) => {
           const pwd = c.password_encrypted ? atob(c.password_encrypted) : '';
           const shown = showPasswords[c.id];
