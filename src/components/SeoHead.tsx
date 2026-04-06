@@ -23,6 +23,7 @@ interface SeoBranding {
   favicon?: string;
   logo?: string;
   social_image?: string;
+  theme_color?: string;
 }
 
 function setMeta(name: string, content: string, property = false) {
@@ -112,6 +113,12 @@ export function SeoHead() {
     ns.appendChild(img);
     document.body.appendChild(ns);
   }, [tracking.fb_pixel_id]);
+
+  // Theme color (mobile browser bar)
+  useEffect(() => {
+    const color = branding.theme_color || '#d5f244';
+    setMeta('theme-color', color);
+  }, [branding.theme_color]);
 
   return null;
 }
