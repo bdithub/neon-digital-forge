@@ -24,6 +24,7 @@ export default function PaymentPage() {
   const [loading, setLoading] = useState(false);
   const [bkashStatus, setBkashStatus] = useState<{ enabled: boolean; configured: boolean } | null>(null);
   const [bkashLoading, setBkashLoading] = useState(false);
+  const [hasPendingPayment, setHasPendingPayment] = useState(false);
 
   useEffect(() => {
     if (!invoiceId) return;
