@@ -34,6 +34,9 @@ export default function ProjectList() {
   const [editing, setEditing] = useState<Project | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Project | null>(null);
   const [refundTarget, setRefundTarget] = useState<Project | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [cancelReason, setCancelReason] = useState('');
   const [refundAmount, setRefundAmount] = useState('');
   const [refundType, setRefundType] = useState<'full' | 'partial'>('full');
