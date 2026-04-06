@@ -336,6 +336,16 @@ export default function ProjectList() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Credentials Dialog */}
+      <Dialog open={!!credentialsProject} onOpenChange={(open) => { if (!open) setCredentialsProject(null); }}>
+        <DialogContent className="bg-card border-border/50 max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">Credentials — {credentialsProject?.title}</DialogTitle>
+          </DialogHeader>
+          {credentialsProject && <ProjectCredentials projectId={credentialsProject.id} isAdmin={true} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
