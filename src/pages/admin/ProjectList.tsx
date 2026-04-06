@@ -109,9 +109,13 @@ export default function ProjectList() {
     fetchData();
   };
 
-  const handleDelete = async (id: string) => {
-    await supabase.from('projects').delete().eq('id', id);
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    const { error } = await supabase.from('projects').delete().eq('id', deleteTarget.id);
+    if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: 'Project deleted' });
+    setDeleteDialogOpen(false);
+    setDeleteTarget(null);
     fetchData();
   };
 
