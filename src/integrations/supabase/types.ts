@@ -95,6 +95,7 @@ export type Database = {
           chat_enabled: boolean
           departments_enabled: boolean
           id: string
+          message_retention_days: number
           offline_message: string
           prechat_enabled: boolean
           prechat_fields: Json
@@ -111,6 +112,7 @@ export type Database = {
           chat_enabled?: boolean
           departments_enabled?: boolean
           id?: string
+          message_retention_days?: number
           offline_message?: string
           prechat_enabled?: boolean
           prechat_fields?: Json
@@ -127,6 +129,7 @@ export type Database = {
           chat_enabled?: boolean
           departments_enabled?: boolean
           id?: string
+          message_retention_days?: number
           offline_message?: string
           prechat_enabled?: boolean
           prechat_fields?: Json
@@ -334,6 +337,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      leads: {
+        Row: {
+          chat_id: string | null
+          created_at: string
+          email: string
+          id: string
+          name: string
+          phone: string
+          source: string
+        }
+        Insert: {
+          chat_id?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          source?: string
+        }
+        Update: {
+          chat_id?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          source?: string
+        }
+        Relationships: []
       }
       merchant_config: {
         Row: {
