@@ -36,11 +36,6 @@ export default function ProjectDetail() {
   const secondPaymentLocked = isPartial && paid > 0 && paid < total && project.progress < 100;
   const totalRefunded = refunds.reduce((s, r) => s + Number(r.amount), 0);
 
-  const copyPaymentLink = () => {
-    if (!invoice?.payment_token) return;
-    navigator.clipboard.writeText(`${window.location.origin}/pay/${invoice.payment_token}`);
-    toast({ title: 'Payment link copied!' });
-  };
 
   return (
     <div className="space-y-6 max-w-3xl">
