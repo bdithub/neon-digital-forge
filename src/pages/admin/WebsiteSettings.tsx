@@ -430,7 +430,7 @@ function ClientReviewsSubTab() {
                   </TableCell>
                   <TableCell className="max-w-[200px] truncate">{r.message}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={`text-xs ${r.status === 'approved' ? 'bg-green-500/20 text-green-400 border-green-500/30' : r.status === 'rejected' ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'}`}>
+                    <Badge variant="outline" className={`text-xs ${r.status === 'approved' ? 'bg-green-500 text-black border-green-600' : r.status === 'rejected' ? 'bg-red-500 text-black border-red-600' : 'bg-yellow-500 text-black border-yellow-600'}`}>
                       {r.status.charAt(0).toUpperCase() + r.status.slice(1)}
                     </Badge>
                   </TableCell>
@@ -444,7 +444,7 @@ function ClientReviewsSubTab() {
                         <Button variant="ghost" size="sm" onClick={() => updateStatus(r.id, 'rejected')} className="text-red-400 hover:text-red-300">Reject</Button>
                       )}
                       {r.status === 'approved' && (
-                        <Button variant="ghost" size="sm" onClick={() => addToTestimonials(r)} className="text-primary hover:text-primary/80">
+                        <Button size="sm" onClick={() => addToTestimonials(r)} className="bg-primary text-primary-foreground hover:bg-primary/90">
                           <Plus className="mr-1 h-3 w-3" />Add to Testimonials
                         </Button>
                       )}
