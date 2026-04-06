@@ -352,7 +352,11 @@ export default function ChatSettings() {
           </Card>
         </TabsContent>
 
-        {/* Appearance */}
+        {/* Data & Retention */}
+        <TabsContent value="retention">
+          <RetentionTab localSettings={localSettings} updateField={updateField} />
+        </TabsContent>
+
         <TabsContent value="appearance">
           <Card className="p-6 space-y-4">
             <h3 className="text-sm font-semibold text-foreground">Chat Appearance</h3>
