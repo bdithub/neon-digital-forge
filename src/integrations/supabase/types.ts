@@ -573,6 +573,62 @@ export type Database = {
         }
         Relationships: []
       }
+      project_credentials: {
+        Row: {
+          created_at: string
+          created_by: string
+          email: string
+          id: string
+          notes: string
+          password_encrypted: string
+          project_id: string
+          tags: string[]
+          title: string
+          updated_at: string
+          url: string
+          username: string
+          visibility: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          email?: string
+          id?: string
+          notes?: string
+          password_encrypted?: string
+          project_id: string
+          tags?: string[]
+          title: string
+          updated_at?: string
+          url?: string
+          username?: string
+          visibility?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          email?: string
+          id?: string
+          notes?: string
+          password_encrypted?: string
+          project_id?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          url?: string
+          username?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_credentials_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           budget: number
