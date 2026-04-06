@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Link, XCircle, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Link, XCircle, RotateCcw, AlertTriangle, KeyRound } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
+import { ProjectCredentials } from '@/components/dashboard/ProjectCredentials';
 
 interface Project {
   id: string; client_id: string; tracking_id: string; title: string; description: string;
@@ -35,6 +36,7 @@ export default function ProjectList() {
   const [cancelTarget, setCancelTarget] = useState<Project | null>(null);
   const [refundTarget, setRefundTarget] = useState<Project | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [credentialsProject, setCredentialsProject] = useState<Project | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [cancelReason, setCancelReason] = useState('');
@@ -199,6 +201,7 @@ export default function ProjectList() {
                     </div>
                   </TableCell>
                   <TableCell className="text-right space-x-1">
+                    <Button variant="ghost" size="icon" onClick={() => setCredentialsProject(p)} title="Credentials"><KeyRound className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => copyPaymentLink(p.id)} title="Copy Payment Link"><Link className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)}><Pencil className="h-4 w-4" /></Button>
                     {!['cancelled', 'refunded'].includes(p.status) && (
@@ -331,6 +334,16 @@ export default function ProjectList() {
               Permanently Delete
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Credentials Dialog */}
+      <Dialog open={!!credentialsProject} onOpenChange={(open) => { if (!open) setCredentialsProject(null); }}>
+        <DialogContent className="bg-card border-border/50 max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">Credentials — {credentialsProject?.title}</DialogTitle>
+          </DialogHeader>
+          {credentialsProject && <ProjectCredentials projectId={credentialsProject.id} isAdmin={true} />}
         </DialogContent>
       </Dialog>
     </div>

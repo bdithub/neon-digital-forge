@@ -7,6 +7,7 @@ import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
 import { Zap, FileText, Lock, AlertTriangle, RotateCcw, Star, Send } from 'lucide-react';
+import { ProjectCredentials } from '@/components/dashboard/ProjectCredentials';
 import { toast } from 'sonner';
 
 export default function ProjectDetail() {
@@ -176,6 +177,9 @@ export default function ProjectDetail() {
           </CardContent>
         </Card>
       )}
+
+      {/* Credentials Section */}
+      {id && <ProjectCredentials projectId={id} isAdmin={false} />}
 
       {/* Review Section */}
       {canReview && (
