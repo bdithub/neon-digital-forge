@@ -58,7 +58,7 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
       .order('created_at', { ascending: false }) as any);
     if (data) {
       setCredentials(data);
-      const userIds = [...new Set(data.map((c: any) => c.created_by))];
+      const userIds = [...new Set(data.map((c: any) => c.created_by))] as string[];
       if (userIds.length > 0) {
         const { data: roles } = await supabase
           .from('user_roles').select('user_id, role')
