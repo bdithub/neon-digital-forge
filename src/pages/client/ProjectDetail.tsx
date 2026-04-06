@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
-import { CreditCard, FileText, Copy, Lock, AlertTriangle, RotateCcw } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Zap, FileText, Lock, AlertTriangle, RotateCcw } from 'lucide-react';
 
 export default function ProjectDetail() {
   const { id } = useParams();
-  const { toast } = useToast();
+  const navigate = useNavigate();
   const [project, setProject] = useState<any>(null);
   const [invoice, setInvoice] = useState<any>(null);
   const [refunds, setRefunds] = useState<any[]>([]);
@@ -37,11 +36,6 @@ export default function ProjectDetail() {
   const secondPaymentLocked = isPartial && paid > 0 && paid < total && project.progress < 100;
   const totalRefunded = refunds.reduce((s, r) => s + Number(r.amount), 0);
 
-  const copyPaymentLink = () => {
-    if (!invoice?.payment_token) return;
-    navigator.clipboard.writeText(`${window.location.origin}/pay/${invoice.payment_token}`);
-    toast({ title: 'Payment link copied!' });
-  };
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -138,19 +132,13 @@ export default function ProjectDetail() {
               </div>
             )}
 
-            {!isCancelled && (
-              <div className="flex gap-2">
-                {invoice.status !== 'paid' && !secondPaymentLocked && (
-                  <Link to={`/client/payment/${invoice.id}`}>
-                    <Button className="neon-glow"><CreditCard className="mr-2 h-4 w-4" /> Make Payment</Button>
-                  </Link>
-                )}
-                {invoice.payment_token && (
-                  <Button variant="outline" onClick={copyPaymentLink}>
-                    <Copy className="mr-2 h-4 w-4" /> Copy Payment Link
-                  </Button>
-                )}
-              </div>
+            {!isCancelled && invoice.status !== 'paid' && !secondPaymentLocked && invoice.payment_token && (
+              <Button 
+                className="w-full neon-glow" 
+                onClick={() => navigate(`/pay/${invoice.payment_token}`)}
+              >
+                <Zap className="mr-2 h-4 w-4" /> Make Payment
+              </Button>
             )}
           </CardContent>
         </Card>
