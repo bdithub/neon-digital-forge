@@ -22,6 +22,7 @@ interface Credential {
   visibility: string;
   tags: string[];
   created_by: string;
+  created_by_role: string;
   created_at: string;
 }
 
@@ -44,7 +45,6 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
   const [editing, setEditing] = useState<Credential | null>(null);
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [creatorRoles, setCreatorRoles] = useState<Record<string, string>>({});
   const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'client'>('all');
   const [form, setForm] = useState({
     title: '', email: '', username: '', password: '', url: '', notes: '',
@@ -58,15 +58,6 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
       .order('created_at', { ascending: false }) as any);
     if (data) {
       setCredentials(data);
-      const userIds = [...new Set(data.map((c: any) => c.created_by))] as string[];
-      if (userIds.length > 0) {
-        const { data: roles } = await supabase
-          .from('user_roles').select('user_id, role')
-          .in('user_id', userIds);
-        const roleMap: Record<string, string> = {};
-        roles?.forEach((r: any) => { roleMap[r.user_id] = r.role; });
-        setCreatorRoles(roleMap);
-      }
     }
   };
 
@@ -104,6 +95,7 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
       visibility: isAdmin ? form.visibility : 'shared',
       tags: form.tags,
       created_by: user.id,
+      created_by_role: isAdmin ? 'admin' : 'client',
     };
 
     if (editing) {
@@ -171,13 +163,13 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
         </div>
         {credentials.filter(c => {
           if (roleFilter === 'all') return true;
-          return (creatorRoles[c.created_by] || 'client') === roleFilter;
+          return (c.created_by_role || 'client') === roleFilter;
         }).length === 0 && (
           <p className="text-muted-foreground text-sm text-center py-4">No credentials found</p>
         )}
         {credentials.filter(c => {
           if (roleFilter === 'all') return true;
-          return (creatorRoles[c.created_by] || 'client') === roleFilter;
+          return (c.created_by_role || 'client') === roleFilter;
         }).map((c) => {
           const pwd = c.password_encrypted ? atob(c.password_encrypted) : '';
           const shown = showPasswords[c.id];
@@ -193,7 +185,7 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
                     <Badge variant="outline" className="text-[10px] border-primary/50 text-primary">Admin Only</Badge>
                   )}
                   {(() => {
-                    const role = creatorRoles[c.created_by] || 'client';
+                    const role = c.created_by_role || 'client';
                     return role === 'admin' ? (
                       <span className="text-[10px] px-1.5 py-0.5 rounded border bg-[#d5f244]/20 text-[#d5f244] border-[#d5f244]/30">👨‍💼 Admin</span>
                     ) : (
