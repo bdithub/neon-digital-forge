@@ -12,7 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Plus, Pencil, Trash2, Link, XCircle, RotateCcw, AlertTriangle, KeyRound } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { ProjectCredentials } from '@/components/dashboard/ProjectCredentials';
-import { Textarea } from '@/components/ui/textarea';
 
 interface Project {
   id: string; client_id: string; tracking_id: string; title: string; description: string;
