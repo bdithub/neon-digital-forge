@@ -90,6 +90,7 @@ export default function AdminLiveChat() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [suggestions, setSuggestions] = useState<QuickReply[]>([]);
   const [selectedSuggestionIdx, setSelectedSuggestionIdx] = useState(0);
+  const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
