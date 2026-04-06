@@ -22,6 +22,7 @@ interface Credential {
   visibility: string;
   tags: string[];
   created_by: string;
+  created_by_role: string;
   created_at: string;
 }
 
