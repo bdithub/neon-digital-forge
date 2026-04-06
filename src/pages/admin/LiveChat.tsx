@@ -213,6 +213,13 @@ export default function AdminLiveChat() {
     channelRef.current.send({ type: 'broadcast', event: 'typing', payload: { sender: 'admin' } });
   }, []);
 
+  const deleteMessage = async (msgId: string) => {
+    await supabase.from('chat_messages').delete().eq('id', msgId);
+    setMessages(prev => prev.filter(m => m.id !== msgId));
+    setDeletingMsgId(null);
+    toast.success('Message deleted');
+  };
+
   const closeChat = async (chatId: string) => {
     await supabase.from('chats').update({ status: 'closed' } as any).eq('id', chatId);
     queryClient.invalidateQueries({ queryKey: ['admin-chats'] });
