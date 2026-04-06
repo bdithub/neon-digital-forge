@@ -18,7 +18,7 @@ const Hero = () => {
   const { data: hero } = useSiteContent("hero", defaultHero);
 
   return (
-    <section className="relative min-h-screen overflow-hidden pt-20">
+    <section className="relative overflow-hidden pt-20">
       <div className="absolute inset-0">
         <div
           className="absolute inset-0 animate-grid-move opacity-[0.03]"
