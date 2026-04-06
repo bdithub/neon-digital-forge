@@ -1,82 +1,104 @@
 
 
-# Global Loading Animation System
+# Chat Message Deletion, Auto Cleanup & Lead Retention
 
 ## Overview
 
-Create a branded loading system using the "Websiy." text logo with neon glow animations. Includes a full-screen overlay loader and inline mini loaders for buttons/sections.
+Add message deletion for admins, automatic cleanup of old messages via a scheduled edge function, and a `leads` table to preserve customer contact data permanently. Add a "Message Retention" setting to the admin Chat Settings panel.
 
-## New Files
+## Database Changes (1 Migration)
 
-### 1. `src/components/GlobalLoader.tsx` — Full-screen overlay loader
-
-- Black background overlay with `backdrop-blur`, `z-[9999]`, centered content
-- "Websiy." text logo (matching Navbar style) with combined pulse + glow-breathing animation
-- Subtle "Loading..." text below in muted foreground
-- CSS keyframes: scale 1→1.08→1 with neon glow shadow intensity cycling (3s loop)
-- Renders via React portal to `document.body`
-- Disables interaction via `pointer-events-none` on background
-
-### 2. `src/components/MiniLoader.tsx` — Inline/button loader
-
-- Small "Websiy." text or a simple neon-colored spinner
-- Props: `size?: 'sm' | 'md'`, `text?: string` (e.g. "Submitting...")
-- Used inside buttons, cards, sections for local loading states
-
-### 3. `src/contexts/LoaderContext.tsx` — Global loader state
-
-- React Context with `showLoader()` / `hideLoader()` functions
-- Internal counter (supports nested show/hide calls)
-- Renders `<GlobalLoader />` when count > 0
-- Wrap app in `<LoaderProvider>` in `App.tsx`
-
-## Updated Files
-
-### 4. `src/App.tsx`
-
-- Wrap `AppContent` with `<LoaderProvider>`
-- Add initial page load: show loader until first render completes (useEffect with short delay)
-
-### 5. `src/index.css`
-
-- Add `@keyframes logo-pulse` and `@keyframes logo-glow` animations
-- Add `.animate-logo-pulse` and `.animate-logo-glow` utility classes
-
-### 6. `src/layouts/AdminLayout.tsx`
-
-- Show `<GlobalLoader />` while `useAuth()` is in `loading` state (replace current "Loading..." text)
-
-### 7. `src/layouts/ClientLayout.tsx`
-
-- Same: show loader during auth loading
-
-### 8. Key pages using MiniLoader
-
-- `src/pages/admin/AdminDashboard.tsx` — Show mini loader while dashboard data loads
-- `src/pages/AuthPage.tsx` — Button loader on form submit
-- `src/components/LiveChat.tsx` — Loader while chat initializes
-
-## Design
-
-```text
-┌─────────────────────────────┐
-│                             │
-│      (black overlay)        │
-│                             │
-│        Websiy.              │  ← pulsing scale + neon glow breathing
-│       Loading...            │  ← subtle muted text
-│                             │
-└─────────────────────────────┘
+### New table: `leads`
+```sql
+create table public.leads (
+  id uuid primary key default gen_random_uuid(),
+  name text not null default '',
+  email text not null default '',
+  phone text not null default '',
+  source text not null default 'chat',
+  chat_id uuid,
+  created_at timestamptz not null default now()
+);
+alter table public.leads enable row level security;
+create policy "Admin can manage leads" on public.leads for all to authenticated using (has_role(auth.uid(), 'admin')) with check (has_role(auth.uid(), 'admin'));
 ```
 
-- Logo text: `text-2xl font-bold`, "Websiy" in white, "." in primary (#d5f244)
-- Glow: `text-shadow` and `box-shadow` cycling with neon color
-- Background: `bg-black/90 backdrop-blur-md`
+### Add retention setting to `chat_settings`
+```sql
+alter table public.chat_settings add column message_retention_days integer not null default 14;
+```
 
-## Technical Notes
+### Add trigger: auto-create lead when a new chat is inserted
+```sql
+create or replace function public.auto_create_lead_from_chat()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.leads (name, email, phone, source, chat_id)
+  values (NEW.guest_name, NEW.guest_email, NEW.guest_phone, 'chat', NEW.id);
+  return NEW;
+end;
+$$;
+create trigger on_chat_created after insert on public.chats
+  for each row execute function public.auto_create_lead_from_chat();
+```
 
-- Text-based logo (no image) — matches existing Navbar/Footer branding
-- Counter-based show/hide prevents premature hiding when multiple loaders overlap
-- Portal rendering ensures overlay sits above everything including modals
-- MiniLoader is a simple standalone component, not tied to context
+## New Edge Function: `cleanup-old-messages`
+
+A Deno edge function that:
+1. Reads `message_retention_days` from `chat_settings`
+2. Deletes all rows from `chat_messages` where `created_at < now() - retention_days`
+3. Optionally closes chats with no remaining messages
+4. Returns count of deleted messages
+
+Will be invoked via a `pg_cron` job running daily.
+
+## File Changes
+
+### 1. `src/pages/admin/LiveChat.tsx` — Message delete button
+
+- Add a `Trash2` icon on hover for each message bubble (admin side only)
+- On click, show an `AlertDialog` confirmation: "Are you sure you want to delete this message?"
+- On confirm, delete from `chat_messages` table and remove from local state
+- Also listen for `DELETE` events on `postgres_changes` to sync across tabs
+
+### 2. `src/pages/admin/ChatSettings.tsx` — Retention setting + Leads tab
+
+- Add a new tab "Data & Retention"
+- Show "Message Retention Time" input (days, default 14)
+- This value is saved to `chat_settings.message_retention_days`
+- Show a read-only leads table with name, email, phone, source, date
+- Add a "Export CSV" button that downloads leads as CSV
+
+### 3. `src/hooks/useChatSettings.ts` — Add `message_retention_days` to type
+
+- Add `message_retention_days: number` to `ChatSettings` type
+
+### 4. `supabase/functions/cleanup-old-messages/index.ts` — Scheduled cleanup
+
+- Uses service role key to bypass RLS
+- Reads retention days from `chat_settings`, deletes old messages
+- Logs deletion count
+
+### 5. Schedule the cron job (via SQL insert tool)
+
+```sql
+select cron.schedule(
+  'cleanup-old-chat-messages',
+  '0 3 * * *',  -- daily at 3 AM UTC
+  $$ select net.http_post(
+    url:='https://lpoxnpgwnlnohwtmqunz.supabase.co/functions/v1/cleanup-old-messages',
+    headers:='{"Content-Type":"application/json","Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxwb3hucGd3bmxub2h3dG1xdW56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzMjA3ODAsImV4cCI6MjA5MDg5Njc4MH0.HgPwImxZk3XDxjRI5LWmEzK_qLqYh5tJxN6Ks8nevF0"}'::jsonb,
+    body:='{}'::jsonb
+  ) as request_id; $$
+);
+```
+
+## Summary of Files
+
+1. **Migration** — Create `leads` table, add `message_retention_days` column, create trigger
+2. **Create** `supabase/functions/cleanup-old-messages/index.ts` — Daily cleanup function
+3. **Update** `src/pages/admin/LiveChat.tsx` — Delete button per message with confirmation dialog
+4. **Update** `src/pages/admin/ChatSettings.tsx` — Add "Data & Retention" tab with retention setting + leads table + CSV export
+5. **Update** `src/hooks/useChatSettings.ts` — Add retention field to type
+6. **Insert** cron schedule via SQL
 
