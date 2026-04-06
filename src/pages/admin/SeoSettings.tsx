@@ -147,13 +147,24 @@ function BrandingTab() {
         <CardDescription>Upload favicon, logo, and social share image</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {["favicon", "logo", "social_image"].map(field => (
-          <div key={field} className="space-y-2">
-            <Label className="capitalize">{field.replace("_", " ")}</Label>
-            {d[field] && <img src={d[field]} alt={field} className="h-16 rounded border border-border object-contain" />}
-            <Input type="file" accept="image/*" onChange={e => handleUpload(e, field)} />
-          </div>
-        ))}
+        <div className="space-y-2">
+          <Label>Favicon (32×32 PNG)</Label>
+          <p className="text-xs text-muted-foreground">Square icon shown in the browser tab. Use 32×32 or 64×64 PNG.</p>
+          {d.favicon && <img src={d.favicon} alt="Favicon" className="h-10 w-10 rounded border border-border object-contain" />}
+          <Input type="file" accept="image/png,image/x-icon" onChange={e => handleUpload(e, "favicon")} />
+        </div>
+        <div className="space-y-2">
+          <Label>Logo (Header)</Label>
+          <p className="text-xs text-muted-foreground">Logo displayed in the website header/navbar. This is separate from the favicon.</p>
+          {d.logo && <img src={d.logo} alt="Logo" className="h-16 rounded border border-border object-contain" />}
+          <Input type="file" accept="image/*" onChange={e => handleUpload(e, "logo")} />
+        </div>
+        <div className="space-y-2">
+          <Label>Social Share Image (OG Image)</Label>
+          <p className="text-xs text-muted-foreground">Image shown when your site is shared on Facebook, Twitter, etc. Recommended: 1200×630px.</p>
+          {d.social_image && <img src={d.social_image} alt="Social share" className="h-32 rounded border border-border object-cover" />}
+          <Input type="file" accept="image/*" onChange={e => handleUpload(e, "social_image")} />
+        </div>
         <Button onClick={() => upsert.mutate({ section: "seo_branding", content: form })} disabled={upsert.isPending}>
           <Save className="mr-2 h-4 w-4" /> Save Branding
         </Button>
