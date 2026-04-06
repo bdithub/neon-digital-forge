@@ -26,7 +26,7 @@ export function ClientSidebar() {
   const { signOut } = useAuth();
 
   return (
-    <Sidebar collapsible="icon" className="border-border/50">
+    <Sidebar collapsible="offcanvas" className="border-border/50">
       <SidebarContent className="bg-card">
         <div className="p-4 border-b border-border/50">
           {!collapsed && (

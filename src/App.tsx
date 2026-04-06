@@ -25,6 +25,7 @@ import WebsiteSettings from "./pages/admin/WebsiteSettings.tsx";
 import AdminLiveChat from "./pages/admin/LiveChat.tsx";
 import ChatSettings from "./pages/admin/ChatSettings.tsx";
 import SeoSettings from "./pages/admin/SeoSettings.tsx";
+import Announcements from "./pages/admin/Announcements.tsx";
 import LiveChat from "./components/LiveChat.tsx";
 import { SeoHead } from "./components/SeoHead.tsx";
 import { useVisitorTracking } from "./hooks/useVisitorTracking.ts";
@@ -61,7 +62,8 @@ function AppContent() {
           <Route path="live-chat" element={<AdminLiveChat />} />
           <Route path="chat-settings" element={<ChatSettings />} />
           <Route path="seo-settings" element={<SeoSettings />} />
-          
+          <Route path="announcements" element={<Announcements />} />
+
         </Route>
 
         <Route path="/client" element={<ClientLayout />}>

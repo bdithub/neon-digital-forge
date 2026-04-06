@@ -1,4 +1,4 @@
-import { Users, FolderKanban, FileText, CreditCard, BarChart3, LogOut, Home, Settings, Receipt, Globe, MessageSquare, Search } from 'lucide-react';
+import { Users, FolderKanban, FileText, CreditCard, BarChart3, LogOut, Home, Settings, Receipt, Globe, MessageSquare, Search, Megaphone } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import {
@@ -29,7 +29,7 @@ const items = [
   { title: 'Live Chat', url: '/admin/live-chat', icon: MessageSquare },
   { title: 'Chat Settings', url: '/admin/chat-settings', icon: Settings },
   { title: 'SEO Settings', url: '/admin/seo-settings', icon: Search },
-  
+  { title: 'Announcements', url: '/admin/announcements', icon: Megaphone },
 ];
 
 export function AdminSidebar() {

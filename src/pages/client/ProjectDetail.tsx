@@ -119,7 +119,7 @@ export default function ProjectDetail() {
             <StatusBadge status={invoice.status} />
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div><p className="text-xs text-muted-foreground uppercase">Total</p><p className="text-foreground font-bold">৳{total.toLocaleString()}</p></div>
               <div><p className="text-xs text-muted-foreground uppercase">Paid</p><p className="text-green-400 font-bold">৳{paid.toLocaleString()}</p></div>
               <div><p className="text-xs text-muted-foreground uppercase">Due</p><p className="text-primary font-bold">৳{due.toLocaleString()}</p></div>
