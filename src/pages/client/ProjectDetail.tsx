@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
-import { CreditCard, FileText, Copy, Lock, AlertTriangle, RotateCcw } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Zap, FileText, Lock, AlertTriangle, RotateCcw } from 'lucide-react';
 
 export default function ProjectDetail() {
   const { id } = useParams();
