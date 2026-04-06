@@ -52,22 +52,30 @@ export default function BkashCallbackPage() {
           setTrxID(data.trxID || '');
           setMessage(`Payment of ৳${Number(data.amount).toLocaleString()} completed successfully!`);
 
-          // Fetch tracking ID using the invoice_id returned from edge function
-          const invoiceId = data.invoice_id;
-          if (invoiceId) {
-            const { data: inv } = await supabase
-              .from('invoices')
-              .select('*, projects(tracking_id)')
-              .eq('id', invoiceId)
-              .single();
-
+          // Check if user is logged in — redirect to dashboard if so
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) {
             setTimeout(() => {
-              navigate(`/thank-you?tracking=${(inv as any)?.projects?.tracking_id || ''}&paid=${data.amount}`);
+              navigate('/client/dashboard');
             }, 3000);
           } else {
-            setTimeout(() => {
-              navigate(`/thank-you?paid=${data.amount}`);
-            }, 3000);
+            // For non-logged-in users, go to thank-you page
+            const invoiceId = data.invoice_id;
+            if (invoiceId) {
+              const { data: inv } = await supabase
+                .from('invoices')
+                .select('*, projects(tracking_id)')
+                .eq('id', invoiceId)
+                .single();
+
+              setTimeout(() => {
+                navigate(`/thank-you?tracking=${(inv as any)?.projects?.tracking_id || ''}&paid=${data.amount}`);
+              }, 3000);
+            } else {
+              setTimeout(() => {
+                navigate(`/thank-you?paid=${data.amount}`);
+              }, 3000);
+            }
           }
         } else {
           setStatus('failed');

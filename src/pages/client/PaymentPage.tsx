@@ -123,7 +123,25 @@ export default function PaymentPage() {
     }
   };
 
-  if (!invoice) return <div className="text-muted-foreground">Loading...</div>;
+  if (!invoice) return <div className="text-muted-foreground p-6">Loading...</div>;
+
+  if (hasPendingPayment) {
+    return (
+      <div className="space-y-6 max-w-lg mx-auto">
+        <h1 className="text-2xl font-bold text-foreground">Make Payment</h1>
+        <Card className="bg-card border-yellow-500/30">
+          <CardContent className="pt-6 text-center space-y-4">
+            <div className="w-16 h-16 rounded-full bg-yellow-500/20 flex items-center justify-center mx-auto">
+              <Upload className="h-8 w-8 text-yellow-400" />
+            </div>
+            <h2 className="text-xl font-bold text-foreground">Payment Pending Approval</h2>
+            <p className="text-muted-foreground">You already have a payment under review. Please wait for admin approval before making another payment.</p>
+            <Button variant="outline" onClick={() => window.history.back()}>Go Back</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const dueAmount = Number(invoice.total_amount) - Number(invoice.paid_amount);
   const selectedMethod = methods.find((m) => m.name === form.payment_method);

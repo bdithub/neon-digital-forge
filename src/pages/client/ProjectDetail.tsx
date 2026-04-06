@@ -169,7 +169,28 @@ export default function ProjectDetail() {
               </div>
             )}
 
-            {!isCancelled && invoice.status !== 'paid' && !secondPaymentLocked && invoice.payment_token && (
+            {/* Payment Status UI */}
+            {invoice.status === 'paid' && (
+              <div className="flex items-center gap-3 bg-green-500/10 rounded-lg p-4 border border-green-500/30">
+                <CheckCircle className="h-6 w-6 text-green-400 shrink-0" />
+                <div>
+                  <p className="text-green-400 font-medium">Payment Completed</p>
+                  <p className="text-sm text-muted-foreground">All payments have been received. Thank you!</p>
+                </div>
+              </div>
+            )}
+
+            {!isCancelled && invoice.status !== 'paid' && hasPendingPayment && (
+              <div className="flex items-center gap-3 bg-yellow-500/10 rounded-lg p-4 border border-yellow-500/30">
+                <Clock className="h-6 w-6 text-yellow-400 shrink-0 animate-pulse" />
+                <div>
+                  <p className="text-yellow-400 font-medium">Payment Pending Approval</p>
+                  <p className="text-sm text-muted-foreground">Your payment is under review. Please wait for admin approval.</p>
+                </div>
+              </div>
+            )}
+
+            {!isCancelled && invoice.status !== 'paid' && !secondPaymentLocked && !hasPendingPayment && invoice.payment_token && (
               <Button 
                 className="w-full neon-glow" 
                 onClick={() => navigate(`/pay/${invoice.payment_token}`)}
