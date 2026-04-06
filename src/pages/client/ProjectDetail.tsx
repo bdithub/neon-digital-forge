@@ -16,6 +16,7 @@ export default function ProjectDetail() {
   const [project, setProject] = useState<any>(null);
   const [invoice, setInvoice] = useState<any>(null);
   const [refunds, setRefunds] = useState<any[]>([]);
+  const [pendingPayments, setPendingPayments] = useState<any[]>([]);
   const [review, setReview] = useState<any>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewMessage, setReviewMessage] = useState('');
