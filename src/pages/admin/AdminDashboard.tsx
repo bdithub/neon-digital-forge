@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, FolderKanban, DollarSign, Clock } from 'lucide-react';
 import MiniLoader from '@/components/MiniLoader';
+import VisitorAnalytics from '@/components/dashboard/VisitorAnalytics';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({ clients: 0, projects: 0, revenue: 0, pending: 0 });
