@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Link, XCircle, RotateCcw } from 'lucide-react';
+import { Plus, Pencil, Trash2, Link, XCircle, RotateCcw, AlertTriangle } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 
 interface Project {
