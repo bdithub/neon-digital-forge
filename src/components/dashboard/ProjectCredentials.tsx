@@ -44,6 +44,8 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
   const [editing, setEditing] = useState<Credential | null>(null);
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [creatorRoles, setCreatorRoles] = useState<Record<string, string>>({});
+  const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'client'>('all');
   const [form, setForm] = useState({
     title: '', email: '', username: '', password: '', url: '', notes: '',
     visibility: 'shared', tags: [] as string[],
@@ -54,7 +56,18 @@ export function ProjectCredentials({ projectId, isAdmin }: Props) {
       .select('*')
       .eq('project_id', projectId)
       .order('created_at', { ascending: false }) as any);
-    if (data) setCredentials(data);
+    if (data) {
+      setCredentials(data);
+      const userIds = [...new Set(data.map((c: any) => c.created_by))];
+      if (userIds.length > 0) {
+        const { data: roles } = await supabase
+          .from('user_roles').select('user_id, role')
+          .in('user_id', userIds);
+        const roleMap: Record<string, string> = {};
+        roles?.forEach((r: any) => { roleMap[r.user_id] = r.role; });
+        setCreatorRoles(roleMap);
+      }
+    }
   };
 
   useEffect(() => { fetchCredentials(); }, [projectId]);
