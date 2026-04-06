@@ -23,6 +23,7 @@ export type ChatSettings = {
   auto_close_minutes: number;
   browser_notifications: boolean;
   sound_notifications: boolean;
+  message_retention_days: number;
   button_text: string;
   button_position: string;
   theme_color: string;

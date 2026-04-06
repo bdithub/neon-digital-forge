@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, ArrowUp, ArrowDown, Save, Pencil, Check, X } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, Trash2, ArrowUp, ArrowDown, Save, Pencil, Check, X, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -9,11 +9,95 @@ import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabase } from '@/integrations/supabase/client';
 import { useChatSettings, type PrechatField, type ChatSettings as ChatSettingsType, type ChatDepartment } from '@/hooks/useChatSettings';
 import { toast } from 'sonner';
 
-export default function ChatSettings() {
+type Lead = { id: string; name: string; email: string; phone: string; source: string; created_at: string };
+
+function RetentionTab({ localSettings, updateField }: { localSettings: ChatSettingsType; updateField: <K extends keyof ChatSettingsType>(key: K, value: ChatSettingsType[K]) => void }) {
+  const { data: leads = [] } = useQuery({
+    queryKey: ['leads'],
+    queryFn: async () => {
+      const { data } = await supabase.from('leads').select('*').order('created_at', { ascending: false });
+      return (data || []) as Lead[];
+    },
+  });
+
+  const exportCSV = () => {
+    if (leads.length === 0) { toast.info('No leads to export'); return; }
+    const header = 'Name,Email,Phone,Source,Date\n';
+    const rows = leads.map(l => `"${l.name}","${l.email}","${l.phone}","${l.source}","${new Date(l.created_at).toLocaleDateString()}"`).join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'leads.csv'; a.click();
+    URL.revokeObjectURL(url);
+    toast.success('CSV exported');
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-6 space-y-4">
+        <h3 className="text-sm font-semibold text-foreground">Message Retention</h3>
+        <p className="text-xs text-muted-foreground">Messages older than this will be automatically deleted daily. Customer contact data is always preserved in the leads table.</p>
+        <div className="flex items-center gap-3">
+          <Input
+            type="number" min={1} max={365}
+            value={localSettings.message_retention_days}
+            onChange={e => updateField('message_retention_days', parseInt(e.target.value) || 14)}
+            className="w-24 text-sm"
+          />
+          <span className="text-sm text-muted-foreground">days</span>
+        </div>
+      </Card>
+
+      <Card className="p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Leads / Contacts</h3>
+            <p className="text-xs text-muted-foreground">{leads.length} total leads from chat</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={exportCSV}>
+            <Download className="h-4 w-4 mr-1" /> Export CSV
+          </Button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-xs">Name</TableHead>
+                <TableHead className="text-xs">Email</TableHead>
+                <TableHead className="text-xs">Phone</TableHead>
+                <TableHead className="text-xs">Source</TableHead>
+                <TableHead className="text-xs">Date</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {leads.slice(0, 50).map(lead => (
+                <TableRow key={lead.id}>
+                  <TableCell className="text-sm">{lead.name || '—'}</TableCell>
+                  <TableCell className="text-sm">{lead.email || '—'}</TableCell>
+                  <TableCell className="text-sm">{lead.phone || '—'}</TableCell>
+                  <TableCell><Badge variant="outline" className="text-xs">{lead.source}</Badge></TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{new Date(lead.created_at).toLocaleDateString()}</TableCell>
+                </TableRow>
+              ))}
+              {leads.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">No leads yet. Leads are auto-created when visitors start a chat.</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
   const queryClient = useQueryClient();
   const { settings, departments, isLoading } = useChatSettings();
   const [localSettings, setLocalSettings] = useState<ChatSettingsType | null>(null);
@@ -147,6 +231,7 @@ export default function ChatSettings() {
           <TabsTrigger value="behavior" className="text-xs sm:text-sm">Behavior</TabsTrigger>
           <TabsTrigger value="notifications" className="text-xs sm:text-sm">Notifications</TabsTrigger>
           <TabsTrigger value="shortcuts" className="text-xs sm:text-sm">Quick Replies</TabsTrigger>
+          <TabsTrigger value="retention" className="text-xs sm:text-sm">Data & Retention</TabsTrigger>
           <TabsTrigger value="appearance" className="text-xs sm:text-sm">Appearance</TabsTrigger>
         </TabsList>
 
@@ -350,7 +435,11 @@ export default function ChatSettings() {
           </Card>
         </TabsContent>
 
-        {/* Appearance */}
+        {/* Data & Retention */}
+        <TabsContent value="retention">
+          <RetentionTab localSettings={localSettings} updateField={updateField} />
+        </TabsContent>
+
         <TabsContent value="appearance">
           <Card className="p-6 space-y-4">
             <h3 className="text-sm font-semibold text-foreground">Chat Appearance</h3>

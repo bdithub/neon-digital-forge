@@ -1,5 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { MessageSquare, Send, X, Volume2, ArrowLeft } from 'lucide-react';
+import { MessageSquare, Send, X, Volume2, ArrowLeft, Trash2 } from 'lucide-react';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -86,6 +90,7 @@ export default function AdminLiveChat() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [suggestions, setSuggestions] = useState<QuickReply[]>([]);
   const [selectedSuggestionIdx, setSelectedSuggestionIdx] = useState(0);
+  const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -129,6 +134,10 @@ export default function AdminLiveChat() {
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats' }, () => {
         queryClient.invalidateQueries({ queryKey: ['admin-chats'] });
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_messages' }, (payload) => {
+        const deletedId = (payload.old as any)?.id;
+        if (deletedId) setMessages(prev => prev.filter(m => m.id !== deletedId));
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -203,6 +212,13 @@ export default function AdminLiveChat() {
     if (!channelRef.current) return;
     channelRef.current.send({ type: 'broadcast', event: 'typing', payload: { sender: 'admin' } });
   }, []);
+
+  const deleteMessage = async (msgId: string) => {
+    await supabase.from('chat_messages').delete().eq('id', msgId);
+    setMessages(prev => prev.filter(m => m.id !== msgId));
+    setDeletingMsgId(null);
+    toast.success('Message deleted');
+  };
 
   const closeChat = async (chatId: string) => {
     await supabase.from('chats').update({ status: 'closed' } as any).eq('id', chatId);
@@ -339,10 +355,19 @@ export default function AdminLiveChat() {
           <ScrollArea className="flex-1 p-3 md:p-4">
             <div className="space-y-2">
               {messages.map(msg => (
-                <div key={msg.id} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[80%] md:max-w-[70%] rounded-xl px-3 py-2 text-sm ${msg.sender === 'admin' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
-                    <p className="break-words whitespace-pre-wrap">{msg.message}</p>
-                    <p className="text-[10px] mt-1 opacity-60">{timeAgo(msg.created_at)}</p>
+                <div key={msg.id} className={`group flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                  <div className="relative max-w-[80%] md:max-w-[70%]">
+                    <div className={`rounded-xl px-3 py-2 text-sm ${msg.sender === 'admin' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
+                      <p className="break-words whitespace-pre-wrap">{msg.message}</p>
+                      <p className="text-[10px] mt-1 opacity-60">{timeAgo(msg.created_at)}</p>
+                    </div>
+                    <button
+                      onClick={() => setDeletingMsgId(msg.id)}
+                      className="absolute -top-2 -right-2 hidden group-hover:flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md transition-all hover:scale-110"
+                      title="Delete message"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -398,9 +423,28 @@ export default function AdminLiveChat() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-5rem)] gap-0 md:gap-4">
-      {showList && chatList}
-      {showChat && chatArea}
-    </div>
+    <>
+      <div className="flex h-[calc(100vh-5rem)] gap-0 md:gap-4">
+        {showList && chatList}
+        {showChat && chatArea}
+      </div>
+
+      <AlertDialog open={!!deletingMsgId} onOpenChange={(open) => !open && setDeletingMsgId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Message</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this message? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deletingMsgId && deleteMessage(deletingMsgId)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
