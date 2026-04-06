@@ -72,7 +72,7 @@ export function AdminSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="bg-card border-t border-border/50 p-2">
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-foreground" onClick={signOut}>
+        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-primary-foreground" onClick={signOut}>
           <LogOut className="mr-2 h-4 w-4" />
           {!collapsed && 'Sign Out'}
         </Button>
