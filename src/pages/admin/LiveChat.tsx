@@ -423,9 +423,28 @@ export default function AdminLiveChat() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-5rem)] gap-0 md:gap-4">
-      {showList && chatList}
-      {showChat && chatArea}
-    </div>
+    <>
+      <div className="flex h-[calc(100vh-5rem)] gap-0 md:gap-4">
+        {showList && chatList}
+        {showChat && chatArea}
+      </div>
+
+      <AlertDialog open={!!deletingMsgId} onOpenChange={(open) => !open && setDeletingMsgId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Message</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this message? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deletingMsgId && deleteMessage(deletingMsgId)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
