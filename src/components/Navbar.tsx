@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Menu, X, LogIn } from "lucide-react";
+import { Menu, X, LogIn, LayoutDashboard } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const navLinks = [
   { label: "Services", href: "#services" },
@@ -13,6 +15,41 @@ const navLinks = [
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const { user, loading, role } = useAuth();
+
+  const dashboardPath = role === 'admin' ? '/admin' : '/client/dashboard';
+
+  const renderAuthButton = (mobile = false) => {
+    if (loading) {
+      return <Skeleton className={mobile ? "h-10 w-full rounded-full" : "h-8 w-20 rounded-full"} />;
+    }
+
+    if (user) {
+      return (
+        <Link to={dashboardPath} onClick={mobile ? () => setIsOpen(false) : undefined}>
+          <Button
+            size={mobile ? "default" : "sm"}
+            variant="outline"
+            className={mobile ? "w-full rounded-full text-sm" : "rounded-full px-5 text-xs font-medium mr-2"}
+          >
+            <LayoutDashboard className="mr-1 h-3 w-3" /> Dashboard
+          </Button>
+        </Link>
+      );
+    }
+
+    return (
+      <Link to="/login" onClick={mobile ? () => setIsOpen(false) : undefined}>
+        <Button
+          size={mobile ? "default" : "sm"}
+          variant="outline"
+          className={mobile ? "w-full rounded-full text-sm" : "rounded-full px-5 text-xs font-medium mr-2"}
+        >
+          <LogIn className="mr-1 h-3 w-3" /> Login
+        </Button>
+      </Link>
+    );
+  };
 
   return (
     <nav className="fixed left-0 right-0 top-0 z-50 border-b border-border/40 bg-background/60 backdrop-blur-xl">
@@ -31,11 +68,7 @@ const Navbar = () => {
               {link.label}
             </a>
           ))}
-          <Link to="/login">
-            <Button size="sm" variant="outline" className="rounded-full px-5 text-xs font-medium mr-2">
-              <LogIn className="mr-1 h-3 w-3" /> Login
-            </Button>
-          </Link>
+          {renderAuthButton()}
           <a href="#contact">
             <Button size="sm" className="rounded-full px-5 text-xs font-medium">
               Get Started
@@ -66,9 +99,7 @@ const Navbar = () => {
                 {link.label}
               </a>
             ))}
-            <Link to="/login" onClick={() => setIsOpen(false)}>
-              <Button variant="outline" className="w-full rounded-full text-sm"><LogIn className="mr-1 h-3 w-3" /> Login</Button>
-            </Link>
+            {renderAuthButton(true)}
             <a href="#contact" onClick={() => setIsOpen(false)}>
               <Button className="mt-2 w-full rounded-full text-sm">Get Started</Button>
             </a>
