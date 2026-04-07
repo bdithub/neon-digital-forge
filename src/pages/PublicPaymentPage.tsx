@@ -398,62 +398,125 @@ export default function PublicPaymentPage() {
                   {/* Merchant / International payment */}
                   {selectedMethod.method_type === 'merchant' || selectedMethod.category === 'merchant' || selectedMethod.category === 'international' ? (
                     <div className="text-center py-6">
-                      <Zap className="h-12 w-12 text-primary mx-auto mb-2" />
-                      <p className="text-foreground font-medium text-lg">Pay with {selectedMethod.name}</p>
-
-                      {bkashStatus?.configured ? (
+                      {selectedMethod.category === 'international' ? (
                         <>
-                          <div className="flex items-center justify-center gap-2 mb-4">
-                            <span className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse" />
-                            <p className="text-sm text-green-400 font-medium">Connected</p>
-                          </div>
-                          <p className="text-sm text-muted-foreground mb-4">Instant & Secure Payment via bKash</p>
-                          <Button
-                            size="lg"
-                            className="neon-glow"
-                            disabled={bkashLoading}
-                          onClick={async () => {
-                              setBkashLoading(true);
-                              try {
-                                const callbackUrl = `${window.location.origin}/bkash-callback`;
-                                const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
-                                const res = await fetch(`https://${projectId}.supabase.co/functions/v1/bkash-payment`, {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    action: 'create',
-                                    invoice_id: invoice.id,
-                                    amount: dueAmount,
-                                    callback_url: callbackUrl,
-                                  }),
-                                });
-                                const data = await res.json();
-                                if (data.bkashURL) {
-                                  window.location.href = data.bkashURL;
-                                } else {
-                                  toast.error(data.error || 'Failed to initiate bKash payment');
-                                  setBkashLoading(false);
-                                }
-                              } catch (err: any) {
-                                toast.error(err.message || 'Error initiating payment');
-                                setBkashLoading(false);
-                              }
-                            }}
-                          >
-                            <Zap className="mr-2 h-4 w-4" />
-                            {bkashLoading ? 'Redirecting to bKash...' : `Pay Now — ৳${dueAmount.toLocaleString()}`}
-                          </Button>
+                          <Globe className="h-12 w-12 text-blue-500 mx-auto mb-2" />
+                          <p className="text-foreground font-medium text-lg">Pay with {selectedMethod.name}</p>
+                          {paddleStatus?.configured ? (
+                            <>
+                              <div className="flex items-center justify-center gap-2 mb-4">
+                                <span className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse" />
+                                <p className="text-sm text-green-400 font-medium">Connected</p>
+                              </div>
+                              <p className="text-sm text-muted-foreground mb-4">Secure international payment via Paddle</p>
+                              <Button
+                                size="lg"
+                                className="neon-glow"
+                                disabled={paddleLoading}
+                                onClick={async () => {
+                                  setPaddleLoading(true);
+                                  try {
+                                    const callbackUrl = `${window.location.origin}/paddle-callback`;
+                                    const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+                                    const res = await fetch(`https://${projectId}.supabase.co/functions/v1/paddle-payment`, {
+                                      method: 'POST',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({
+                                        action: 'create',
+                                        invoice_id: invoice.id,
+                                        amount: dueAmount,
+                                        callback_url: callbackUrl,
+                                      }),
+                                    });
+                                    const data = await res.json();
+                                    if (data.checkout_url) {
+                                      window.location.href = data.checkout_url;
+                                    } else {
+                                      toast.error(data.error || 'Failed to initiate Paddle payment');
+                                      setPaddleLoading(false);
+                                    }
+                                  } catch (err: any) {
+                                    toast.error(err.message || 'Error initiating payment');
+                                    setPaddleLoading(false);
+                                  }
+                                }}
+                              >
+                                <Globe className="mr-2 h-4 w-4" />
+                                {paddleLoading ? 'Redirecting to Paddle...' : `Pay Now — $${dueAmount.toLocaleString()} USD`}
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <div className="flex items-center justify-center gap-2 mb-4">
+                                <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                                <p className="text-sm text-red-400 font-medium">Not Connected</p>
+                              </div>
+                              <p className="text-sm text-muted-foreground mb-4">International payments coming soon</p>
+                              <Button size="lg" className="neon-glow" disabled>
+                                <Globe className="mr-2 h-4 w-4" /> Pay Now — ${dueAmount.toLocaleString()} USD
+                              </Button>
+                            </>
+                          )}
                         </>
                       ) : (
                         <>
-                          <div className="flex items-center justify-center gap-2 mb-4">
-                            <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
-                            <p className="text-sm text-red-400 font-medium">Not Connected</p>
-                          </div>
-                          <p className="text-sm text-muted-foreground mb-4">API integration coming soon</p>
-                          <Button size="lg" className="neon-glow" disabled>
-                            <Zap className="mr-2 h-4 w-4" /> Pay Now — ৳{dueAmount.toLocaleString()}
-                          </Button>
+                          <Zap className="h-12 w-12 text-primary mx-auto mb-2" />
+                          <p className="text-foreground font-medium text-lg">Pay with {selectedMethod.name}</p>
+                          {bkashStatus?.configured ? (
+                            <>
+                              <div className="flex items-center justify-center gap-2 mb-4">
+                                <span className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse" />
+                                <p className="text-sm text-green-400 font-medium">Connected</p>
+                              </div>
+                              <p className="text-sm text-muted-foreground mb-4">Instant & Secure Payment via bKash</p>
+                              <Button
+                                size="lg"
+                                className="neon-glow"
+                                disabled={bkashLoading}
+                                onClick={async () => {
+                                  setBkashLoading(true);
+                                  try {
+                                    const callbackUrl = `${window.location.origin}/bkash-callback`;
+                                    const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+                                    const res = await fetch(`https://${projectId}.supabase.co/functions/v1/bkash-payment`, {
+                                      method: 'POST',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({
+                                        action: 'create',
+                                        invoice_id: invoice.id,
+                                        amount: dueAmount,
+                                        callback_url: callbackUrl,
+                                      }),
+                                    });
+                                    const data = await res.json();
+                                    if (data.bkashURL) {
+                                      window.location.href = data.bkashURL;
+                                    } else {
+                                      toast.error(data.error || 'Failed to initiate bKash payment');
+                                      setBkashLoading(false);
+                                    }
+                                  } catch (err: any) {
+                                    toast.error(err.message || 'Error initiating payment');
+                                    setBkashLoading(false);
+                                  }
+                                }}
+                              >
+                                <Zap className="mr-2 h-4 w-4" />
+                                {bkashLoading ? 'Redirecting to bKash...' : `Pay Now — ৳${dueAmount.toLocaleString()}`}
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <div className="flex items-center justify-center gap-2 mb-4">
+                                <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                                <p className="text-sm text-red-400 font-medium">Not Connected</p>
+                              </div>
+                              <p className="text-sm text-muted-foreground mb-4">API integration coming soon</p>
+                              <Button size="lg" className="neon-glow" disabled>
+                                <Zap className="mr-2 h-4 w-4" /> Pay Now — ৳{dueAmount.toLocaleString()}
+                              </Button>
+                            </>
+                          )}
                         </>
                       )}
                     </div>
