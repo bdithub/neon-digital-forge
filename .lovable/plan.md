@@ -1,76 +1,52 @@
 
 
-# Add Paddle International Payment System
+# Fix Paddle Payment — "Forbidden" Error
 
-## Overview
-Add Paddle as an international payment gateway alongside the existing bKash merchant system. This includes admin configuration, a new edge function for Paddle checkout + webhook handling, and UI updates on both payment pages.
+## Root Cause
 
-## Architecture
+The Paddle API returns `"forbidden"` because the transaction creation request uses **inline pricing without a `product_id`**. Paddle Billing API requires a `product_id` reference even for inline/custom prices. The current code also sends invalid fields (`name`, `billing_cycle: null`, `trial_period: null`, `quantity` inside price) that Paddle doesn't accept for inline prices.
 
-```text
-Admin Settings          Edge Function              Client UI
-┌──────────────┐    ┌───────────────────┐    ┌──────────────────┐
-│ Paddle Config │───>│ paddle-payment    │<───│ "Pay with Paddle"│
-│ (merchant_    │    │  - create checkout│    │  button on       │
-│  config table)│    │  - webhook verify │    │  PaymentPage &   │
-└──────────────┘    │  - status check   │    │  PublicPayment   │
-                    └───────────────────┘    └──────────────────┘
+## Solution
+
+### 1. Admin Settings — Add "Default Product ID" field
+**File:** `src/pages/admin/PaymentSettings.tsx`
+- Add a new input field **"Default Product ID"** in the Paddle config section
+- Store it in `merchant_config.password` column (currently unused for Paddle)
+- Add helper text: "Create a product in your Paddle dashboard and paste its ID here (e.g. `pro_...`)"
+- Admin must create a generic product in Paddle dashboard (e.g. "Invoice Payment") and enter its ID
+
+### 2. Fix Edge Function — Correct Paddle API request body
+**File:** `supabase/functions/paddle-payment/index.ts`
+- Read `product_id` from `config.password`
+- Fix the transaction body to use correct Paddle Billing API v2 format:
+  - Add `product_id` to the inline price
+  - Remove invalid fields: `name`, `billing_cycle`, `trial_period`, `quantity` (inside price), `tax_mode`
+  - Keep only: `description`, `product_id`, `unit_price`
+- Add debug logging for the base URL and key prefix to help diagnose environment mismatches
+- Return clear error if `product_id` is not configured
+
+### 3. Redeploy Edge Function
+Deploy updated `paddle-payment` function
+
+## Files Modified
+- `src/pages/admin/PaymentSettings.tsx` — Add Product ID field
+- `supabase/functions/paddle-payment/index.ts` — Fix API request body
+
+## Correct Paddle Transaction Body
+```json
+{
+  "items": [{
+    "price": {
+      "description": "Invoice Payment - <invoice_id>",
+      "product_id": "pro_xxx",
+      "unit_price": {
+        "amount": "500",
+        "currency_code": "USD"
+      }
+    },
+    "quantity": 1
+  }],
+  "custom_data": { "invoice_id": "...", "user_id": "..." }
+}
 ```
-
-## Changes
-
-### 1. Database: No schema changes needed
-The existing `merchant_config` table already supports multiple providers. Paddle config will be stored as a new row with `provider = 'paddle'` using the existing columns:
-- `app_key` → Vendor ID
-- `app_secret` → API Key  
-- `username` → Public Key (for webhook signature verification)
-- `password` → unused (empty)
-- `is_live` / `is_enabled` → environment & toggle
-- `base_url` → Paddle API URL
-
-A corresponding `payment_methods` row with `category = 'international'` will be synced on save (same pattern as bKash).
-
-### 2. Admin UI — `src/pages/admin/PaymentSettings.tsx`
-- Add a third tab: **"International Payments"** with a Globe icon
-- Add Paddle configuration card (same pattern as bKash):
-  - Fields: Vendor ID, API Key, Public Key
-  - Sandbox/Live toggle, Enable/Disable toggle
-  - Logo upload
-  - Save syncs to `payment_methods` table with `category = 'international'`
-
-### 3. Edge Function — `supabase/functions/paddle-payment/index.ts`
-- **`action: 'status'`** — Check if Paddle is configured & enabled
-- **`action: 'create'`** — Generate a Paddle checkout pay link via Paddle API, store session in `bkash_payment_sessions` (reuse table, or create paddle-specific tracking — we'll reuse with a `provider` distinction via payment_method field)
-- **`action: 'webhook'`** — Receive Paddle webhook, verify signature using Public Key, on `transaction.completed`: insert verified `invoice_payments` record and update invoice status
-- Secrets needed: None beyond what's in `merchant_config` (credentials stored in DB, same as bKash pattern)
-
-### 4. Client Payment Page — `src/pages/client/PaymentPage.tsx`
-- Check Paddle status via edge function (same pattern as bKash status check)
-- Show "Pay with Card / Global Payment" card when Paddle is enabled, with currency in USD
-- "Pay with Paddle" button opens Paddle checkout overlay or redirects
-
-### 5. Public Payment Page — `src/pages/PublicPaymentPage.tsx`
-- Add "International Payment" category section alongside existing Merchant/Mobile/Bank sections
-- Filter methods with `category === 'international'`
-- When Paddle method selected and configured, show "Pay with Paddle" button instead of manual form
-
-### 6. Paddle Callback Page — `src/pages/PaddleCallbackPage.tsx`
-- New page at route `/paddle-callback` to handle post-checkout redirect
-- Shows success/failure status and redirects appropriately
-
-### 7. App Router — `src/App.tsx`
-- Add route for `/paddle-callback`
-
-## Files Modified/Created
-- `src/pages/admin/PaymentSettings.tsx` — Add International tab + Paddle config
-- `supabase/functions/paddle-payment/index.ts` — New edge function
-- `src/pages/client/PaymentPage.tsx` — Add Paddle payment option
-- `src/pages/PublicPaymentPage.tsx` — Add international payment section
-- `src/pages/PaddleCallbackPage.tsx` — New callback page
-- `src/App.tsx` — Add callback route
-
-## Security
-- Paddle webhook signature verified using Public Key in edge function
-- All credentials stored server-side in `merchant_config` (not exposed to client)
-- Edge function uses service role key to update payment records
 
