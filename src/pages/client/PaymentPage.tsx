@@ -25,6 +25,8 @@ export default function PaymentPage() {
   const [bkashStatus, setBkashStatus] = useState<{ enabled: boolean; configured: boolean } | null>(null);
   const [bkashLoading, setBkashLoading] = useState(false);
   const [hasPendingPayment, setHasPendingPayment] = useState(false);
+  const [paddleStatus, setPaddleStatus] = useState<{ enabled: boolean; configured: boolean } | null>(null);
+  const [paddleLoading, setPaddleLoading] = useState(false);
 
   useEffect(() => {
     if (!invoiceId) return;
@@ -49,6 +51,21 @@ export default function PaymentPage() {
       } catch { /* bKash not available */ }
     };
     checkBkash();
+
+    // Check Paddle status
+    const checkPaddle = async () => {
+      try {
+        const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+        const res = await fetch(`https://${projectId}.supabase.co/functions/v1/paddle-payment`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'status' }),
+        });
+        const statusData = await res.json();
+        if (statusData.enabled !== undefined) setPaddleStatus(statusData);
+      } catch { /* Paddle not available */ }
+    };
+    checkPaddle();
   }, [invoiceId]);
 
   const handleBkashPay = async () => {
@@ -146,7 +163,38 @@ export default function PaymentPage() {
   const dueAmount = Number(invoice.total_amount) - Number(invoice.paid_amount);
   const selectedMethod = methods.find((m) => m.name === form.payment_method);
   const hasMerchantBkash = methods.some(m => m.category === 'merchant') && bkashStatus?.configured;
-  const manualMethods = methods.filter(m => m.category !== 'merchant');
+  const hasPaddle = methods.some(m => m.category === 'international') && paddleStatus?.configured;
+  const manualMethods = methods.filter(m => m.category !== 'merchant' && m.category !== 'international');
+
+  const handlePaddlePay = async () => {
+    if (!invoice) return;
+    setPaddleLoading(true);
+    try {
+      const callbackUrl = `${window.location.origin}/paddle-callback`;
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/paddle-payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create',
+          invoice_id: invoice.id,
+          amount: dueAmount,
+          callback_url: callbackUrl,
+          user_id: user?.id || null,
+        }),
+      });
+      const data = await res.json();
+      if (data.checkout_url) {
+        window.location.href = data.checkout_url;
+      } else {
+        sonnerToast.error(data.error || 'Failed to initiate Paddle payment');
+        setPaddleLoading(false);
+      }
+    } catch (err: any) {
+      sonnerToast.error(err.message || 'Error initiating payment');
+      setPaddleLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6 max-w-lg mx-auto">
@@ -170,6 +218,27 @@ export default function PaymentPage() {
             <Button size="lg" className="neon-glow" disabled={bkashLoading} onClick={handleBkashPay}>
               <Zap className="mr-2 h-4 w-4" />
               {bkashLoading ? 'Redirecting to bKash...' : `Pay Now — ৳${dueAmount.toLocaleString()}`}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Paddle International Payment */}
+      {hasPaddle && dueAmount > 0 && (
+        <Card className="bg-card border-blue-500/30">
+          <CardContent className="pt-6 text-center space-y-4">
+            <Globe className="h-12 w-12 text-blue-500 mx-auto" />
+            <div>
+              <p className="text-foreground font-medium text-lg">Pay with Card / Global Payment</p>
+              <div className="flex items-center justify-center gap-2 mt-1">
+                <span className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse" />
+                <p className="text-sm text-green-400 font-medium">Connected</p>
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">Secure international payment via Paddle</p>
+            </div>
+            <Button size="lg" className="neon-glow" disabled={paddleLoading} onClick={handlePaddlePay}>
+              <Globe className="mr-2 h-4 w-4" />
+              {paddleLoading ? 'Redirecting to Paddle...' : `Pay Now — $${dueAmount.toLocaleString()} USD`}
             </Button>
           </CardContent>
         </Card>

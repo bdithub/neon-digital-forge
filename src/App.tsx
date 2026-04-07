@@ -11,6 +11,7 @@ import TrackingPage from "./pages/TrackingPage.tsx";
 import ThankYouPage from "./pages/ThankYouPage.tsx";
 import PublicPaymentPage from "./pages/PublicPaymentPage.tsx";
 import BkashCallbackPage from "./pages/BkashCallbackPage.tsx";
+import PaddleCallbackPage from "./pages/PaddleCallbackPage.tsx";
 import AdminLayout from "./layouts/AdminLayout.tsx";
 import ClientLayout from "./layouts/ClientLayout.tsx";
 import AdminDashboard from "./pages/admin/AdminDashboard.tsx";
@@ -50,6 +51,7 @@ function AppContent() {
         <Route path="/thank-you" element={<ThankYouPage />} />
         <Route path="/pay/:token" element={<PublicPaymentPage />} />
         <Route path="/bkash-callback" element={<BkashCallbackPage />} />
+        <Route path="/paddle-callback" element={<PaddleCallbackPage />} />
 
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
