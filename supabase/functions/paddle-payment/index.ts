@@ -16,6 +16,47 @@ async function getPaddleConfig(supabase: any) {
   return data
 }
 
+async function getOrCreateProduct(config: any, supabase: any) {
+  // If product ID already cached in password field, reuse it
+  if (config.password) {
+    return config.password
+  }
+
+  const baseUrl = config.is_live
+    ? 'https://api.paddle.com'
+    : 'https://sandbox-api.paddle.com'
+
+  // Create a generic product via Paddle API
+  const res = await fetch(`${baseUrl}/products`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${config.app_secret}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: 'Invoice Payment',
+      tax_category: 'standard',
+    }),
+  })
+
+  const data = await res.json()
+  if (!res.ok) {
+    console.error('Paddle create product error:', JSON.stringify(data))
+    throw new Error(data.error?.detail || 'Failed to create Paddle product')
+  }
+
+  const productId = data.data?.id
+  console.log('Auto-created Paddle product:', productId)
+
+  // Cache the product ID in merchant_config.password
+  await supabase
+    .from('merchant_config')
+    .update({ password: productId })
+    .eq('id', config.id)
+
+  return productId
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -51,20 +92,15 @@ Deno.serve(async (req) => {
         })
       }
 
-      const productId = config.password
-      if (!productId) {
-        return new Response(JSON.stringify({ error: 'Paddle Default Product ID not configured. Set it in admin Payment Settings.' }), {
-          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        })
-      }
+      // Auto-create or get cached product ID
+      const productId = await getOrCreateProduct(config, supabase)
 
       const baseUrl = config.is_live
         ? 'https://api.paddle.com'
         : 'https://sandbox-api.paddle.com'
 
-      console.log(`Paddle env: ${config.is_live ? 'LIVE' : 'SANDBOX'}, baseUrl: ${baseUrl}, key prefix: ${config.app_secret.substring(0, 8)}...`)
+      console.log(`Paddle env: ${config.is_live ? 'LIVE' : 'SANDBOX'}, baseUrl: ${baseUrl}, productId: ${productId}`)
 
-      // Create a Paddle transaction with correct Billing API v2 format
       const txnBody: any = {
         items: [{
           price: {
@@ -109,7 +145,6 @@ Deno.serve(async (req) => {
       const txnId = paddleData.data?.id
       const checkoutUrl = paddleData.data?.checkout?.url
 
-      // Store session for tracking
       await supabase.from('bkash_payment_sessions').insert({
         payment_id: txnId,
         invoice_id,
@@ -141,12 +176,10 @@ Deno.serve(async (req) => {
           })
         }
 
-        // Update session
         await supabase.from('bkash_payment_sessions')
           .update({ status: 'completed' })
           .eq('payment_id', txnId)
 
-        // Insert verified payment
         await supabase.from('invoice_payments').insert({
           invoice_id: invoiceId,
           amount,
