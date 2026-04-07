@@ -1,0 +1,169 @@
+import { corsHeaders } from '@supabase/supabase-js/cors'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+
+async function getPaddleConfig(supabase: any) {
+  const { data } = await supabase
+    .from('merchant_config')
+    .select('*')
+    .eq('provider', 'paddle')
+    .maybeSingle()
+  return data
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    const supabase = createClient(supabaseUrl, serviceKey)
+    const body = await req.json()
+    const { action } = body
+
+    // STATUS CHECK
+    if (action === 'status') {
+      const config = await getPaddleConfig(supabase)
+      return new Response(JSON.stringify({
+        enabled: config?.is_enabled || false,
+        configured: !!(config?.app_key && config?.app_secret),
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+
+    // CREATE CHECKOUT
+    if (action === 'create') {
+      const { invoice_id, amount, callback_url, user_id, customer_email } = body
+      if (!invoice_id || !amount) {
+        return new Response(JSON.stringify({ error: 'Missing invoice_id or amount' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+
+      const config = await getPaddleConfig(supabase)
+      if (!config?.is_enabled || !config.app_secret) {
+        return new Response(JSON.stringify({ error: 'Paddle not configured' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+
+      const baseUrl = config.is_live
+        ? 'https://api.paddle.com'
+        : 'https://sandbox-api.paddle.com'
+
+      // Create a Paddle transaction
+      const txnBody: any = {
+        items: [{
+          price: {
+            description: `Invoice Payment - ${invoice_id}`,
+            name: 'Invoice Payment',
+            billing_cycle: null,
+            trial_period: null,
+            tax_mode: 'account_setting',
+            unit_price: {
+              amount: String(Math.round(amount * 100)),
+              currency_code: 'USD',
+            },
+            quantity: { minimum: 1, maximum: 1 },
+          },
+          quantity: 1,
+        }],
+        custom_data: { invoice_id, user_id: user_id || null },
+      }
+
+      if (customer_email) {
+        txnBody.customer = { email: customer_email }
+      }
+
+      if (callback_url) {
+        txnBody.checkout = { url: callback_url }
+      }
+
+      const paddleRes = await fetch(`${baseUrl}/transactions`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${config.app_secret}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(txnBody),
+      })
+
+      const paddleData = await paddleRes.json()
+
+      if (!paddleRes.ok) {
+        console.error('Paddle error:', JSON.stringify(paddleData))
+        return new Response(JSON.stringify({ error: paddleData.error?.detail || 'Paddle API error' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+
+      const txnId = paddleData.data?.id
+      const checkoutUrl = paddleData.data?.checkout?.url
+
+      // Store session for tracking
+      await supabase.from('bkash_payment_sessions').insert({
+        payment_id: txnId,
+        invoice_id,
+        amount,
+        user_id: user_id || null,
+        status: 'pending',
+      })
+
+      return new Response(JSON.stringify({
+        transaction_id: txnId,
+        checkout_url: checkoutUrl,
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+
+    // WEBHOOK
+    if (action === 'webhook') {
+      const { event_type, data: eventData } = body
+
+      if (event_type === 'transaction.completed') {
+        const customData = eventData?.custom_data
+        const invoiceId = customData?.invoice_id
+        const txnId = eventData?.id
+        const amountStr = eventData?.details?.totals?.total
+        const amount = amountStr ? Number(amountStr) / 100 : 0
+
+        if (!invoiceId) {
+          return new Response(JSON.stringify({ error: 'No invoice_id in custom_data' }), {
+            status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          })
+        }
+
+        // Update session
+        await supabase.from('bkash_payment_sessions')
+          .update({ status: 'completed' })
+          .eq('payment_id', txnId)
+
+        // Insert verified payment
+        await supabase.from('invoice_payments').insert({
+          invoice_id: invoiceId,
+          amount,
+          payment_method: 'Paddle',
+          payment_number: txnId,
+          status: 'verified',
+        })
+
+        return new Response(JSON.stringify({ success: true }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+
+      return new Response(JSON.stringify({ received: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    return new Response(JSON.stringify({ error: 'Invalid action' }), {
+      status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  } catch (err) {
+    console.error('Paddle function error:', err)
+    return new Response(JSON.stringify({ error: err.message }), {
+      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+})
