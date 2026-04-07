@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { CreditCard, Lock, Upload, CheckCircle, Copy, Smartphone, Building2, Zap, Check } from 'lucide-react';
+import { CreditCard, Lock, Upload, CheckCircle, Copy, Smartphone, Building2, Zap, Check, Globe } from 'lucide-react';
 
 interface CustomField { name: string; label: string; type: 'text' | 'number' | 'file' | 'textarea'; required: boolean; }
 interface PaymentMethod {
@@ -31,6 +31,8 @@ export default function PublicPaymentPage() {
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [bkashStatus, setBkashStatus] = useState<{ enabled: boolean; configured: boolean } | null>(null);
   const [bkashLoading, setBkashLoading] = useState(false);
+  const [paddleStatus, setPaddleStatus] = useState<{ enabled: boolean; configured: boolean } | null>(null);
+  const [paddleLoading, setPaddleLoading] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -63,6 +65,18 @@ export default function PublicPaymentPage() {
         const statusData = await res.json();
         if (statusData.enabled !== undefined) setBkashStatus(statusData);
       } catch { /* bKash not available */ }
+
+      // Check Paddle status
+      try {
+        const projectId2 = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+        const res2 = await fetch(`https://${projectId2}.supabase.co/functions/v1/paddle-payment`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'status' }),
+        });
+        const statusData2 = await res2.json();
+        if (statusData2.enabled !== undefined) setPaddleStatus(statusData2);
+      } catch { /* Paddle not available */ }
 
       setLoading(false);
     };
@@ -155,6 +169,7 @@ export default function PublicPaymentPage() {
   const mobileMethods = methods.filter(m => m.category === 'mobile_banking');
   const bankMethods = methods.filter(m => m.category === 'bank');
   const merchantMethods = methods.filter(m => m.category === 'merchant');
+  const internationalMethods = methods.filter(m => m.category === 'international');
 
   const CopyBtn = ({ text, field }: { text: string; field: string }) => (
     <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary" onClick={() => copyToClipboard(text, field)}>
@@ -184,6 +199,7 @@ export default function PublicPaymentPage() {
         <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
           {m.category === 'mobile_banking' ? <Smartphone className="h-5 w-5 text-muted-foreground" /> :
            m.category === 'bank' ? <Building2 className="h-5 w-5 text-muted-foreground" /> :
+           m.category === 'international' ? <Globe className="h-5 w-5 text-blue-500" /> :
            <Zap className="h-5 w-5 text-primary" />}
         </div>
       )}
@@ -296,6 +312,18 @@ export default function PublicPaymentPage() {
                     </div>
                   </div>
                 )}
+
+                {/* International Payment */}
+                {internationalMethods.length > 0 && (
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+                      <Globe className="h-3.5 w-3.5 text-blue-500" /> International Payment
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {internationalMethods.map((m) => <MethodButton key={m.id} m={m} isMerchant />)}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -367,8 +395,8 @@ export default function PublicPaymentPage() {
                     <p className="text-2xl font-bold text-primary">৳{dueAmount.toLocaleString()}</p>
                   </div>
 
-                  {/* Merchant payment */}
-                  {selectedMethod.method_type === 'merchant' || selectedMethod.category === 'merchant' ? (
+                  {/* Merchant / International payment */}
+                  {selectedMethod.method_type === 'merchant' || selectedMethod.category === 'merchant' || selectedMethod.category === 'international' ? (
                     <div className="text-center py-6">
                       <Zap className="h-12 w-12 text-primary mx-auto mb-2" />
                       <p className="text-foreground font-medium text-lg">Pay with {selectedMethod.name}</p>
