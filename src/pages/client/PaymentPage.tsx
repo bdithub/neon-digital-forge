@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-import { Upload, Send, Zap } from 'lucide-react';
+import { Upload, Send, Zap, Globe } from 'lucide-react';
 import { toast as sonnerToast } from 'sonner';
 
 interface PaymentMethod { id: string; name: string; account_number: string; instructions: string; category: string; method_type: string; }
