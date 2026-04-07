@@ -1,27 +1,27 @@
 
 
-# No Changes Needed — SPA Routing Works Automatically
+# Fix Login Session & Navbar Auth State
 
-## Analysis
+## Root Cause
 
-Your project is hosted on **Lovable**, not Vercel. Lovable hosting has **built-in SPA fallback** — all deep links like `/pay/{token}` automatically serve `index.html` and let React Router handle the path. No `vercel.json`, `_redirects`, or rewrite rules are needed.
+Two issues:
 
-Your `App.tsx` already has the correct route defined:
-```tsx
-<Route path="/pay/:token" element={<PublicPaymentPage />} />
-```
+1. **Race condition in `useAuth`**: `onAuthStateChange` can fire an `INITIAL_SESSION` event with `null` session *before* `getSession()` restores from storage, briefly setting user to null and triggering redirects in layouts.
 
-## Possible Causes of 404
+2. **Navbar is auth-unaware**: The homepage Navbar always shows "Login" regardless of session state. When a logged-in user visits `/`, they see "Login" (appearing logged out), and there's no way to get back to dashboard.
 
-1. **Build error** — If the project failed to build, the preview shows 404. Fix: make any small edit to trigger a rebuild, or check for build errors.
-2. **Not published/updated** — Frontend changes require clicking **Publish → Update** to go live. Backend (edge functions) deploy automatically, but the frontend route won't work on the published URL until you click Update.
-3. **Browser cache** — Try opening in incognito or clearing cache.
+## Changes
 
-## Action Items
+### 1. Fix `useAuth.ts` — Eliminate race condition
+- Set up `onAuthStateChange` listener first but don't set `loading = false` until `getSession()` completes
+- Use a flag to prevent the `INITIAL_SESSION` event from overwriting the session before `getSession` resolves
+- This matches the pattern from the Supabase best practices
 
-- Click **Publish → Update** to ensure the latest frontend is deployed
-- Test `/pay/{token}` in incognito after publishing
-- If still failing, share the exact URL and error so I can investigate further
+### 2. Update `Navbar.tsx` — Show auth-aware buttons
+- Import and use `useAuth` hook
+- When user is logged in: show "Dashboard" button (links to `/admin` or `/client/dashboard` based on role) instead of "Login"
+- When not logged in: show "Login" as before
+- While loading: show nothing (or a subtle skeleton) in place of the button
 
-No code changes are required.
+**Files modified:** `src/hooks/useAuth.ts`, `src/components/Navbar.tsx`
 
