@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Smartphone, Building2, Zap, Save, Upload, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Smartphone, Building2, Zap, Save, Upload, X, Globe } from 'lucide-react';
 
 interface CustomField { name: string; label: string; type: 'text' | 'number' | 'file' | 'textarea'; required: boolean; }
 interface PaymentMethod {
@@ -44,6 +44,16 @@ export default function PaymentSettings() {
   const [merchantLogoFile, setMerchantLogoFile] = useState<File | null>(null);
   const [merchantLogoPreview, setMerchantLogoPreview] = useState<string>('');
 
+  // Paddle state
+  const [paddleConfig, setPaddleConfig] = useState<MerchantConfig>({
+    id: '', provider: 'paddle', app_key: '', app_secret: '', username: '', password: '',
+    base_url: 'https://sandbox-api.paddle.com', is_live: false, is_enabled: false,
+  });
+  const [savingPaddle, setSavingPaddle] = useState(false);
+  const [paddleConfigOpen, setPaddleConfigOpen] = useState(false);
+  const [paddleLogoFile, setPaddleLogoFile] = useState<File | null>(null);
+  const [paddleLogoPreview, setPaddleLogoPreview] = useState<string>('');
+
   const fetchData = async () => {
     const [{ data: m }, { data: mc }] = await Promise.all([
       supabase.from('payment_methods').select('*').order('created_at'),
@@ -54,11 +64,15 @@ export default function PaymentSettings() {
       setMerchantConfigs(mc as any);
       const bk = (mc as any[]).find((c: any) => c.provider === 'bkash');
       if (bk) setBkashConfig(bk);
+      const pd = (mc as any[]).find((c: any) => c.provider === 'paddle');
+      if (pd) setPaddleConfig(pd);
     }
-    // Load existing merchant logo from payment_methods
+    // Load existing logos from payment_methods
     if (m) {
       const bkashMethod = (m as any[]).find((pm: any) => pm.category === 'merchant' && pm.name === 'bKash');
       if (bkashMethod?.logo_url) setMerchantLogoPreview(bkashMethod.logo_url);
+      const paddleMethod = (m as any[]).find((pm: any) => pm.category === 'international' && pm.name === 'Paddle');
+      if (paddleMethod?.logo_url) setPaddleLogoPreview(paddleMethod.logo_url);
     }
   };
 
@@ -276,6 +290,7 @@ export default function PaymentSettings() {
       <Tabs defaultValue="merchant" className="space-y-4">
         <TabsList className="bg-secondary">
           <TabsTrigger value="merchant"><Zap className="mr-2 h-4 w-4" />Merchant Payments</TabsTrigger>
+          <TabsTrigger value="international"><Globe className="mr-2 h-4 w-4" />International Payments</TabsTrigger>
           <TabsTrigger value="manual"><Smartphone className="mr-2 h-4 w-4" />Manual Payments</TabsTrigger>
         </TabsList>
 
@@ -353,6 +368,125 @@ export default function PaymentSettings() {
                     <Button onClick={saveBkashConfig} disabled={savingMerchant}>
                       <Save className="mr-2 h-4 w-4" />
                       {savingMerchant ? 'Saving...' : 'Save Configuration'}
+                    </Button>
+                  </div>
+                </CardContent>
+              )}
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* INTERNATIONAL TAB */}
+        <TabsContent value="international">
+          <div className="space-y-4">
+            <Card className="bg-card border-border/50">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-12 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                    <Globe className="h-6 w-6 text-blue-500" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-foreground">Paddle Merchant</CardTitle>
+                    <CardDescription>Accept international card payments via Paddle</CardDescription>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Badge variant={paddleConfig.is_enabled ? 'default' : 'secondary'}>
+                    {paddleConfig.id ? (paddleConfig.is_enabled ? 'Connected' : 'Disabled') : 'Not Configured'}
+                  </Badge>
+                  <Button variant="outline" onClick={() => setPaddleConfigOpen(!paddleConfigOpen)}>
+                    {paddleConfigOpen ? 'Close' : 'Configure'}
+                  </Button>
+                </div>
+              </CardHeader>
+              {paddleConfigOpen && (
+                <CardContent className="space-y-4 border-t border-border/50 pt-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <Label className="text-foreground">Vendor ID</Label>
+                      <Input value={paddleConfig.app_key} onChange={(e) => setPaddleConfig({ ...paddleConfig, app_key: e.target.value })} className="bg-secondary border-border" placeholder="Enter Vendor ID" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-foreground">API Key</Label>
+                      <Input type="password" value={paddleConfig.app_secret} onChange={(e) => setPaddleConfig({ ...paddleConfig, app_secret: e.target.value })} className="bg-secondary border-border" placeholder="Enter API Key" />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-foreground">Public Key (for webhook verification)</Label>
+                    <Input value={paddleConfig.username} onChange={(e) => setPaddleConfig({ ...paddleConfig, username: e.target.value })} className="bg-secondary border-border" placeholder="Enter Public Key" />
+                  </div>
+                  {/* Logo Upload */}
+                  <div className="space-y-1">
+                    <Label className="text-foreground">Paddle Logo / Icon</Label>
+                    <div className="flex items-center gap-3">
+                      {(paddleLogoPreview || paddleLogoFile) && (
+                        <div className="h-10 w-10 rounded-lg bg-secondary overflow-hidden">
+                          <img src={paddleLogoFile ? URL.createObjectURL(paddleLogoFile) : paddleLogoPreview} alt="" className="h-full w-full object-contain" />
+                        </div>
+                      )}
+                      <Input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setPaddleLogoFile(e.target.files[0])} className="bg-secondary border-border" />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-2">
+                    <div className="flex items-center gap-6">
+                      <div className="flex items-center gap-2">
+                        <Switch checked={paddleConfig.is_live} onCheckedChange={(v) => setPaddleConfig({ ...paddleConfig, is_live: v, base_url: v ? 'https://api.paddle.com' : 'https://sandbox-api.paddle.com' })} />
+                        <Label className="text-foreground">{paddleConfig.is_live ? 'Live Mode' : 'Sandbox Mode'}</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Switch checked={paddleConfig.is_enabled} onCheckedChange={(v) => setPaddleConfig({ ...paddleConfig, is_enabled: v })} />
+                        <Label className="text-foreground">{paddleConfig.is_enabled ? 'Enabled' : 'Disabled'}</Label>
+                      </div>
+                    </div>
+                    <Button onClick={async () => {
+                      setSavingPaddle(true);
+                      let logoUrl = paddleLogoPreview;
+                      if (paddleLogoFile) {
+                        try { logoUrl = await uploadLogo(paddleLogoFile); } catch { toast.error('Failed to upload logo'); setSavingPaddle(false); return; }
+                      }
+                      const payload = {
+                        provider: 'paddle',
+                        app_key: paddleConfig.app_key,
+                        app_secret: paddleConfig.app_secret,
+                        username: paddleConfig.username,
+                        password: '',
+                        base_url: paddleConfig.base_url,
+                        is_live: paddleConfig.is_live,
+                        is_enabled: paddleConfig.is_enabled,
+                      };
+                      if (paddleConfig.id) {
+                        const { error } = await supabase.from('merchant_config').update(payload).eq('id', paddleConfig.id);
+                        if (error) { toast.error(error.message); setSavingPaddle(false); return; }
+                      } else {
+                        const { error } = await supabase.from('merchant_config').insert([payload]);
+                        if (error) { toast.error(error.message); setSavingPaddle(false); return; }
+                      }
+                      // Sync to payment_methods
+                      const methodPayload = {
+                        name: 'Paddle',
+                        category: 'international',
+                        method_type: 'merchant',
+                        is_active: paddleConfig.is_enabled,
+                        logo_url: logoUrl,
+                        account_number: '',
+                        custom_fields: JSON.parse('[]'),
+                        bank_details: JSON.parse('{}'),
+                        instructions: 'Pay with Card / Global Payment via Paddle',
+                        account_type: 'merchant',
+                      };
+                      const { data: existing } = await supabase.from('payment_methods').select('id').eq('category', 'international').eq('name', 'Paddle').maybeSingle();
+                      if (existing) {
+                        await supabase.from('payment_methods').update(methodPayload).eq('id', existing.id);
+                      } else {
+                        await supabase.from('payment_methods').insert([methodPayload]);
+                      }
+                      toast.success('Paddle configuration saved');
+                      setSavingPaddle(false);
+                      setPaddleLogoFile(null);
+                      fetchData();
+                    }} disabled={savingPaddle}>
+                      <Save className="mr-2 h-4 w-4" />
+                      {savingPaddle ? 'Saving...' : 'Save Configuration'}
                     </Button>
                   </div>
                 </CardContent>
