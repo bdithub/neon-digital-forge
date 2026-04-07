@@ -415,11 +415,7 @@ export default function PaymentSettings() {
                     <Label className="text-foreground">Public Key (for webhook verification)</Label>
                     <Input value={paddleConfig.username} onChange={(e) => setPaddleConfig({ ...paddleConfig, username: e.target.value })} className="bg-secondary border-border" placeholder="Enter Public Key" />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-foreground">Default Product ID</Label>
-                    <Input value={paddleConfig.password} onChange={(e) => setPaddleConfig({ ...paddleConfig, password: e.target.value })} className="bg-secondary border-border" placeholder="e.g. pro_01abc..." />
-                    <p className="text-xs text-muted-foreground">Create a product in your Paddle dashboard and paste its ID here (e.g. <code>pro_...</code>)</p>
-                  </div>
+                  {/* Product ID auto-created by edge function */}
                   {/* Logo Upload */}
                   <div className="space-y-1">
                     <Label className="text-foreground">Paddle Logo / Icon</Label>
