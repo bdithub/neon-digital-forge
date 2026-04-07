@@ -10,17 +10,18 @@ export function useAuth() {
   const initialized = useRef(false);
 
   useEffect(() => {
+    // Fetch session first, then set up listener
+    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+      setSession(initialSession);
+      setUser(initialSession?.user ?? null);
+      initialized.current = true;
+      setLoading(false);
+    });
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!initialized.current) return;
       setSession(session);
       setUser(session?.user ?? null);
-    });
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      initialized.current = true;
-      setLoading(false);
     });
 
     return () => subscription.unsubscribe();
