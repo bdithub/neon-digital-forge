@@ -51,24 +51,29 @@ Deno.serve(async (req) => {
         })
       }
 
+      const productId = config.password
+      if (!productId) {
+        return new Response(JSON.stringify({ error: 'Paddle Default Product ID not configured. Set it in admin Payment Settings.' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+
       const baseUrl = config.is_live
         ? 'https://api.paddle.com'
         : 'https://sandbox-api.paddle.com'
 
-      // Create a Paddle transaction
+      console.log(`Paddle env: ${config.is_live ? 'LIVE' : 'SANDBOX'}, baseUrl: ${baseUrl}, key prefix: ${config.app_secret.substring(0, 8)}...`)
+
+      // Create a Paddle transaction with correct Billing API v2 format
       const txnBody: any = {
         items: [{
           price: {
             description: `Invoice Payment - ${invoice_id}`,
-            name: 'Invoice Payment',
-            billing_cycle: null,
-            trial_period: null,
-            tax_mode: 'account_setting',
+            product_id: productId,
             unit_price: {
               amount: String(Math.round(amount * 100)),
               currency_code: 'USD',
             },
-            quantity: { minimum: 1, maximum: 1 },
           },
           quantity: 1,
         }],
